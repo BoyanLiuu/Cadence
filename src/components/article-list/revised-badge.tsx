@@ -31,7 +31,7 @@ const CHIP =
  * feature. An edit now always keeps the read mark, so "Revised" is the whole
  * fact and `was_read_at` has nothing left to remember.
  */
-export function RevisedBadge({ article }: { article: Pick<Article, "revisedAt"> }) {
+function RevisedBadge({ article }: { article: Pick<Article, "revisedAt"> }) {
   if (!article.revisedAt) return null;
   return <span className={CHIP}>Revised</span>;
 }
@@ -43,7 +43,7 @@ export function RevisedBadge({ article }: { article: Pick<Article, "revisedAt"> 
  * at two addresses, and "also in 2 feeds" when there is one feed is the kind of
  * wrong number that makes a reader stop believing the rest of the screen.
  */
-export function AlsoInFeedsBadge({ article }: { article: Article }) {
+function AlsoInFeedsBadge({ article }: { article: Article }) {
   const alsoIn = otherFeedCount(article);
   if (alsoIn <= 0) return null;
   return (

@@ -1,4 +1,4 @@
-import type { DiscoveryResult, Subscription, Tick, User } from "@/lib/types";
+import type { Subscription, Tick, User } from "@/lib/types";
 
 import { articles } from "./articles";
 import { D, NOW, feeds, makeFolders } from "./feeds";
@@ -26,7 +26,6 @@ export const sampleUser: User = {
   name: "Elif Brandt",
   initials: "EB",
   tz: "UTC",
-  aiEnabled: false,
 };
 
 /*
@@ -88,119 +87,19 @@ export const ticks: readonly Tick[] = [
 ];
 
 /*
- * Canned `POST /api/feeds/discover` answers, for the sample addresses only.
- * Every candidate here is one the discoverer would have FETCHED and validated
- * before offering — which is what lets the add-feed screen state the format,
- * the item count and the last post before anyone subscribes (§6.3).
+ * THREE EXPORTS WERE REMOVED HERE: `discovery`, `SAMPLE_ADDRESSES` and
+ * `unfollowed`.
+ *
+ * All three served the FIXTURES DISCOVERY MODE — canned
+ * `POST /api/feeds/discover` answers for five `.example` addresses, so that a
+ * clone with no database could demonstrate every way the add-feed search can
+ * end. That mode went with the fixtures service implementation: discovery now
+ * always fetches the real web, `lib/fixtures/discover.ts` is gone, and these
+ * had no reader left outside their own deleted tests.
+ *
+ * The REST of this corpus is untouched and still load-bearing: `prisma/seed.ts`
+ * writes it and the suites assert against it (Appendix C rule 5).
  */
-export const discovery: Readonly<Record<string, DiscoveryResult>> = {
-  "tidewaterletters.example": {
-    kind: "found",
-    candidates: [
-      {
-        title: "Tidewater Letters",
-        feedUrl: "https://tidewaterletters.example/feed.atom",
-        format: "atom",
-        items: 24,
-        lastPost: D("11-10T07:00"),
-        intervalS: 86400,
-        preview: [
-          { title: "The pilot boat at slack water", at: D("11-10T07:00") },
-          { title: "A chart with the soundings in fathoms", at: D("11-07T07:00") },
-          { title: "Letters from the lock keeper's daughter", at: D("11-04T07:00") },
-        ],
-      },
-      {
-        title: "Tidewater Letters: comments",
-        feedUrl: "https://tidewaterletters.example/comments/feed",
-        format: "rss2",
-        items: 50,
-        lastPost: D("11-12T08:58"),
-        intervalS: 1800,
-        preview: [
-          { title: 'On "The pilot boat at slack water"', at: D("11-12T08:58") },
-          { title: 'On "The pilot boat at slack water"', at: D("11-12T08:12") },
-          { title: 'On "A chart with the soundings in fathoms"', at: D("11-11T22:40") },
-        ],
-      },
-    ],
-  },
-  "quarrylane.example/feed.json": {
-    kind: "found",
-    candidates: [
-      {
-        title: "Quarry Lane Letters",
-        feedUrl: "https://quarrylane.example/feed.json",
-        format: "json",
-        items: 12,
-        lastPost: D("11-09T12:00"),
-        intervalS: 86400,
-        preview: [
-          { title: "Splitting slate along the grain", at: D("11-09T12:00") },
-          { title: "The quarry pond in November", at: D("10-26T12:00") },
-          { title: "A wall that has stood since 1840", at: D("10-12T12:00") },
-        ],
-      },
-    ],
-  },
-  "hollowpinenotes.example": {
-    kind: "found",
-    candidates: [
-      {
-        title: "Hollow Pine Notes",
-        feedUrl: "https://hollowpinenotes.example/journal/feed.xml",
-        format: "rss2",
-        items: 30,
-        lastPost: D("11-09T16:00"),
-        intervalS: 86400,
-        preview: [
-          { title: "The first snow on the ridge", at: D("11-09T16:00") },
-          { title: "We moved the journal", at: D("11-02T16:00") },
-          { title: "Closing the cabin for winter", at: D("10-20T16:00") },
-        ],
-      },
-    ],
-  },
-  "brightwater-gazette.example": {
-    kind: "found",
-    candidates: [
-      {
-        title: "Brightwater Gazette",
-        feedUrl: "https://brightwater-gazette.example/news/rss",
-        format: "rss2",
-        items: 20,
-        lastPost: D("11-12T07:30"),
-        intervalS: 21600,
-        preview: [
-          { title: "Bus timetable changes from Monday", at: D("11-12T07:30") },
-          { title: "Pond on the green to be cleared", at: D("11-11T09:00") },
-          { title: "Harvest fair returns to the green", at: D("11-08T12:00") },
-        ],
-      },
-    ],
-  },
-  "harbourwire.example": { kind: "following", feedId: 1 },
-  "plainpage.example": {
-    kind: "none",
-    reason: "The page links no feed, and /feed, /rss and /atom.xml aren't feeds either.",
-  },
-  "slowhost.example": { kind: "unreachable", reason: "It didn't answer within 10 seconds." },
-};
-
-export const SAMPLE_ADDRESSES = [
-  "tidewaterletters.example",
-  "quarrylane.example/feed.json",
-  "harbourwire.example",
-  "plainpage.example",
-  "slowhost.example",
-];
-
-/** A feed another reader follows, so it exists but is not in this reader's list. */
-export const unfollowed = {
-  id: 41,
-  title: "Tidewater Letters",
-  siteUrl: "https://tidewaterletters.example",
-};
 
 /*
  * This reader's folders, plus ONE belonging to somebody else.
@@ -238,5 +137,4 @@ deepFreeze(feeds);
 deepFreeze(articles);
 deepFreeze(subscriptions);
 deepFreeze(ticks);
-deepFreeze(discovery);
 deepFreeze(sampleUser);

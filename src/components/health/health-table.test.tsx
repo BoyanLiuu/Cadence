@@ -280,7 +280,13 @@ describe("ordering and the empty state", () => {
   it("renders its own copy when there are no feeds at all", () => {
     render(<HealthTable subs={[]} folders={FOLDERS} />);
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/no feeds to report on/i);
-    expect(screen.getByRole("link", { name: /add a feed/i })).toBeTruthy();
+    /*
+     * A BUTTON, NOT A LINK. The empty state used to link to `/add`; that page
+     * is gone and this mounts the app bar's dialog instead, so the control is
+     * a dialog trigger. Asserted by role because the role is the difference
+     * that matters to someone using the screen.
+     */
+    expect(screen.getByRole("button", { name: /add feed/i })).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
   });
 

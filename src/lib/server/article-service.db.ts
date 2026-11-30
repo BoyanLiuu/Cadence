@@ -28,9 +28,11 @@ import { assertCan, requireUser } from "./viewer";
 /*
  * The data access boundary (ARCHITECTURE Appendix C) — POSTGRES implementation.
  *
- * Signature-for-signature identical to `article-service.fixtures.ts`, which is
- * the entire point of M1 having written the signatures before any database
- * existed: no component moved and no caller changed shape to get here.
+ * THE ONLY IMPLEMENTATION, since `article-service.fixtures.ts` was retired.
+ * It was written signature-for-signature against that twin, which was the
+ * entire point of M1 writing the signatures before any database existed: no
+ * component moved and no caller changed shape to get here. That property is
+ * why retiring the twin touched no screen.
  *
  * Two properties are load-bearing rather than stylistic:
  *

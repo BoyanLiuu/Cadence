@@ -130,7 +130,7 @@ export function MarkAllRead({
       {error !== null && (
         /*
          * SAYS WHAT HAPPENED rather than that something did. The two real cases
-         * are a session that expired and fixtures mode with no database, and
+         * are a session that expired and no database configured, and
          * both are actionable once named.
          */
         <p role="status" className="text-error max-w-[32ch] text-right text-xs">

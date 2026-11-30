@@ -23,10 +23,10 @@ import { applyReadState } from "./read-state.db";
  *   posting a guessed id marks a stranger's article.
  *
  * IT TOUCHES NOTHING SEEDED, and that is a correction rather than caution. The
- * first version marked a corpus article as the FIXTURE reader — which made
- * `service-parity.test.ts`'s exact unread and saved comparisons race it across
- * four workers on a shared database, and whose cleanup would have deleted a
- * seeded mark outright if the article it picked ever carried one. So this builds
+ * first version marked a corpus article as the FIXTURE reader — which raced
+ * every suite making an exact unread or saved comparison, across four workers
+ * on a shared database, and whose cleanup would have deleted a seeded mark
+ * outright if the article it picked ever carried one. So this builds
  * its own reader, its own feeds and its own articles, and removes them.
  *
  * WRITES, so `CADENCE_DB_WRITE_TESTS=1`.

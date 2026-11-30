@@ -294,7 +294,7 @@ export type MergeApplied = {
  *     semantics, so the merge can only ever ADD read state. Losing a read is
  *     what makes the unread count lie, and §6.1 puts the product's credibility
  *     on that count.
- *  3. Re-point `summaries` and `article_feeds` at the winner.
+ *  3. Re-point `article_feeds` at the winner.
  *  4. Delete the losers — only now that nothing references them.
  *  5. Write the new `url_hash` and `norm_version` on the winner.
  *
@@ -386,19 +386,12 @@ export async function applyMergePlan(plan: MergePlan): Promise<MergeApplied> {
 
       // ---- STEP 3: the remaining children.
       //
-      // Summaries move only where the winner has no summary for that
-      // `content_hash` — `(article_id, content_hash)` is unique, and two
-      // merged rows with identical bodies both have one. The duplicate is
-      // dropped with its article in step 4; it describes the same text.
-      await tx.$executeRaw`
-        UPDATE cadence.summaries SET article_id = ${keepId}
-        WHERE article_id = ANY(${dropIds}::bigint[])
-          AND NOT EXISTS (
-            SELECT 1 FROM cadence.summaries keep
-            WHERE keep.article_id = ${keepId}
-              AND keep.content_hash = cadence.summaries.content_hash
-          )
-      `;
+      // SUMMARIES USED TO MOVE HERE TOO. The `summaries` table was dropped —
+      // nothing ever wrote one, and the AI summary feature it was shaped for
+      // was never built. If it comes back, this is the step that has to move
+      // its rows: a merge that deletes a losing article without re-pointing
+      // its summary loses the summary, and one that re-points blindly
+      // violates the unique `(article_id, content_hash)`.
       // Arrivals: the losers' feeds genuinely delivered this article, so the
       // winner must answer for them or "also in 2 feeds" undercounts after a
       // bump.

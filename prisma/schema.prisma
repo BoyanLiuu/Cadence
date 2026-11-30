@@ -32,7 +32,6 @@ model User {
   email     String   @unique
   name      String
   tz        String   @default("UTC")
-  aiEnabled Boolean  @default(false) @map("ai_enabled")
   createdAt DateTime @default(now()) @map("created_at")
 
   folders       Folder[]
@@ -40,7 +39,6 @@ model User {
   userArticles  UserArticle[]
 
   @@map("users")
-
   @@schema("cadence")
 }
 
@@ -52,7 +50,6 @@ enum FeedFormat {
   unknown
 
   @@map("feed_format")
-
   @@schema("cadence")
 }
 
@@ -63,7 +60,6 @@ enum FeedStatus {
   not_a_feed
 
   @@map("feed_status")
-
   @@schema("cadence")
 }
 
@@ -73,7 +69,6 @@ enum GuidTrust {
   url
 
   @@map("guid_trust")
-
   @@schema("cadence")
 }
 
@@ -82,16 +77,15 @@ enum GuidTrust {
 /// SHARED by every subscriber: ten readers cost one fetch and one dedup run
 /// (§2). Nothing per-reader belongs here — that is what `Subscription` is for.
 model Feed {
-  id         BigInt     @id @default(autoincrement())
-  feedUrl    String     @map("feed_url")
+  id      BigInt     @id @default(autoincrement())
+  feedUrl String     @map("feed_url")
   /// The canonical key for the feed's own address, so two readers pasting
   /// different spellings of one feed share a row.
-  urlHash    Bytes      @unique @map("url_hash")
-  siteUrl    String?    @map("site_url")
-  title      String
-  faviconKey String?    @map("favicon_key")
-  format     FeedFormat @default(unknown)
-  lang       String?
+  urlHash Bytes      @unique @map("url_hash")
+  siteUrl String?    @map("site_url")
+  title   String
+  format  FeedFormat @default(unknown)
+  lang    String?
 
   // -- conditional-request state (§6.4). A 304 writes nothing at all.
   etag         String?
@@ -101,24 +95,24 @@ model Feed {
   bodyHash     Bytes?  @map("body_hash")
 
   // -- scheduling state
-  fetchIntervalS      Int       @default(3600) @map("fetch_interval_s")
-  nextFetchAt         DateTime? @map("next_fetch_at")
+  fetchIntervalS      Int        @default(3600) @map("fetch_interval_s")
+  nextFetchAt         DateTime?  @map("next_fetch_at")
   /// Survives the process dying, which a lock does not: a killed function
   /// drops its connection and releases a lock, and the next tick would
   /// re-claim a feed still in flight (§6.4).
-  leaseUntil          DateTime? @map("lease_until")
-  medianPostGapS      Int?      @map("median_post_gap_s")
+  leaseUntil          DateTime?  @map("lease_until")
+  medianPostGapS      Int?       @map("median_post_gap_s")
   /// `<ttl>` in seconds. A FLOOR for the scheduler, never a ceiling (§6.4).
-  declaredTtlS        Int?      @map("declared_ttl_s")
-  consecutiveFailures Int       @default(0) @db.SmallInt @map("consecutive_failures")
-  unchangedPolls      Int       @default(0) @db.SmallInt @map("unchanged_polls")
-  lastErrorCode       String?   @map("last_error_code")
-  lastErrorText       String?   @map("last_error_text")
-  lastErrorAt         DateTime? @map("last_error_at")
-  lastSuccessAt       DateTime? @map("last_success_at")
-  firstFailureAt      DateTime? @map("first_failure_at")
-  deadAt              DateTime? @map("dead_at")
-  notFeedAt           DateTime? @map("not_feed_at")
+  declaredTtlS        Int?       @map("declared_ttl_s")
+  consecutiveFailures Int        @default(0) @map("consecutive_failures") @db.SmallInt
+  unchangedPolls      Int        @default(0) @map("unchanged_polls") @db.SmallInt
+  lastErrorCode       String?    @map("last_error_code")
+  lastErrorText       String?    @map("last_error_text")
+  lastErrorAt         DateTime?  @map("last_error_at")
+  lastSuccessAt       DateTime?  @map("last_success_at")
+  firstFailureAt      DateTime?  @map("first_failure_at")
+  deadAt              DateTime?  @map("dead_at")
+  notFeedAt           DateTime?  @map("not_feed_at")
   status              FeedStatus @default(active)
 
   // -- learned quirks, NOT configuration (§6.1)
@@ -129,9 +123,8 @@ model Feed {
   guidTrustOverride GuidTrust @default(auto) @map("guid_trust_override")
   /// Clean polls of history. Under 3 means rung 2 runs as a PRE-CHECK before
   /// rung 1 can insert: a new feed is suspect until it proves otherwise.
-  cleanPolls        Int       @default(0) @db.SmallInt @map("clean_polls")
+  cleanPolls        Int       @default(0) @map("clean_polls") @db.SmallInt
 
-  hubUrl    String?  @map("hub_url")
   createdAt DateTime @default(now()) @map("created_at")
 
   articles      Article[]
@@ -140,7 +133,6 @@ model Feed {
   fetchLog      FetchLog[]
 
   @@map("feeds")
-
   @@schema("cadence")
 }
 
@@ -157,7 +149,6 @@ model Folder {
   @@unique([userId, name])
   @@index([userId, position])
   @@map("folders")
-
   @@schema("cadence")
 }
 
@@ -167,7 +158,6 @@ enum FullTextMode {
   always
 
   @@map("full_text_mode")
-
   @@schema("cadence")
 }
 
@@ -176,14 +166,13 @@ enum FullTextMode {
 /// The composite primary key is what makes a feed shared and a following
 /// private (§2).
 model Subscription {
-  userId   String  @map("user_id")
-  feedId   BigInt  @map("feed_id")
-  folderId BigInt? @map("folder_id")
+  userId       String       @map("user_id")
+  feedId       BigInt       @map("feed_id")
+  folderId     BigInt?      @map("folder_id")
   /// What this reader calls it. Per-reader, so it cannot live on the feed.
-  customTitle String? @map("custom_title")
+  customTitle  String?      @map("custom_title")
   fullTextMode FullTextMode @default(on_demand) @map("full_text_mode")
-  filterRules Json? @map("filter_rules")
-  createdAt   DateTime @default(now()) @map("created_at")
+  createdAt    DateTime     @default(now()) @map("created_at")
 
   user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   feed   Feed    @relation(fields: [feedId], references: [id], onDelete: Cascade)
@@ -192,7 +181,6 @@ model Subscription {
   @@id([userId, feedId])
   @@index([userId, folderId])
   @@map("subscriptions")
-
   @@schema("cadence")
 }
 
@@ -204,7 +192,6 @@ enum ExtractStatus {
   failed
 
   @@map("extract_status")
-
   @@schema("cadence")
 }
 
@@ -220,37 +207,35 @@ enum ExtractStatus {
 /// duplicates AND the upsert's `ON CONFLICT` could not infer it. See the
 /// migration SQL.
 model Article {
-  id      BigInt @id @default(autoincrement())
-  feedId  BigInt @map("feed_id")
+  id          BigInt @id @default(autoincrement())
+  feedId      BigInt @map("feed_id")
   /// Rung 1: the publisher's own claim. Null when a feed publishes no guid,
   /// which several of the most-subscribed feeds on the web do not.
-  guidHash Bytes? @map("guid_hash")
-  url      String
+  guidHash    Bytes? @map("guid_hash")
+  url         String
   /// Rung 2, and GLOBAL rather than per-feed: this is what collapses one story
   /// arriving through six feeds into one row (§6.1).
-  urlHash  Bytes  @map("url_hash")
+  urlHash     Bytes  @map("url_hash")
   /// Rung 3: sha256(normTitle + '\0' + first 500 chars of text).
-  contentHash Bytes @map("content_hash")
+  contentHash Bytes  @map("content_hash")
   /// Which canonicalisation ruleset produced the hashes above. A bump creates
   /// duplicates RETROACTIVELY and must run with the replay in db/merge.ts.
-  normVersion Int @default(1) @db.SmallInt @map("norm_version")
+  normVersion Int    @default(1) @map("norm_version") @db.SmallInt
 
   title       String
   author      String?
-  publishedAt DateTime  @map("published_at")
-  fetchedAt   DateTime  @default(now()) @map("fetched_at")
-  summaryHtml String?   @map("summary_html")
-  contentHtml String?   @map("content_html")
-  textLen     Int?      @map("text_len")
+  publishedAt DateTime @map("published_at")
+  fetchedAt   DateTime @default(now()) @map("fetched_at")
+  summaryHtml String?  @map("summary_html")
+  contentHtml String?  @map("content_html")
+  textLen     Int?     @map("text_len")
 
   /// Set when a rung matched and the body had changed. Does NOT clear read
   /// state: an edit is not a re-publication (§6.2).
   revisedAt     DateTime? @map("revised_at")
-  revisionCount Int       @default(0) @db.SmallInt @map("revision_count")
+  revisionCount Int       @default(0) @map("revision_count") @db.SmallInt
 
   lang          String?
-  imageUrl      String?       @map("image_url")
-  enclosure     Json?
   extractStatus ExtractStatus @default(none) @map("extract_status")
 
   /// The article body read off the page, sanitised (§6.5).
@@ -278,10 +263,8 @@ model Article {
   urls         ArticleUrl[]
   arrivals     ArticleFeed[]
   userArticles UserArticle[]
-  summaries    Summary[]
 
   @@map("articles")
-
   @@schema("cadence")
 }
 
@@ -291,8 +274,8 @@ model Article {
 /// same article, so a feed still carrying it resolves to the existing row
 /// rather than inserting a second one (§6.1).
 model ArticleUrl {
-  urlHash   Bytes    @id @map("url_hash")
-  articleId BigInt   @map("article_id")
+  urlHash     Bytes    @id @map("url_hash")
+  articleId   BigInt   @map("article_id")
   /// The address itself, not only its hash.
   ///
   /// Appendix D originally stored the hash alone, which M3's review showed is
@@ -307,7 +290,6 @@ model ArticleUrl {
 
   @@index([articleId])
   @@map("article_urls")
-
   @@schema("cadence")
 }
 
@@ -341,8 +323,8 @@ model ArticleUrl {
 /// same canonical address share one hash and would collapse to one row here
 /// too. An arrival is `(article, feed)`, which is a different key.
 model ArticleFeed {
-  articleId BigInt @map("article_id")
-  feedId    BigInt @map("feed_id")
+  articleId   BigInt   @map("article_id")
+  feedId      BigInt   @map("feed_id")
   /// The RAW address this feed delivered, before canonicalisation.
   ///
   /// Appendix E's panel strikes through the discarded URL parts so the reader can
@@ -370,7 +352,6 @@ model ArticleFeed {
   /// usable order rather than being fetched and sorted.
   @@index([feedId, articleId(sort: Desc)], map: "article_feeds_list")
   @@map("article_feeds")
-
   @@schema("cadence")
 }
 
@@ -383,7 +364,6 @@ model UserArticle {
   articleId BigInt    @map("article_id")
   readAt    DateTime? @map("read_at")
   savedAt   DateTime? @map("saved_at")
-  progress  Int?      @db.SmallInt
   /// What the read state had been, where a feed opts into resurfacing.
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -392,38 +372,6 @@ model UserArticle {
   @@id([userId, articleId])
   @@index([articleId])
   @@map("user_articles")
-
-  @@schema("cadence")
-}
-
-/// An AI summary of one article revision.
-///
-/// Keyed on `content_hash` as well as the article, so a revision invalidates it
-/// automatically — no TTL, no manual invalidation (§2).
-model Summary {
-  id          BigInt   @id @default(autoincrement())
-  articleId   BigInt   @map("article_id")
-  contentHash Bytes    @map("content_hash")
-  model       String
-  bullets     Json
-  inputTokens Int      @map("input_tokens")
-  createdAt   DateTime @default(now()) @map("created_at")
-
-  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
-
-  @@unique([articleId, contentHash])
-  @@map("summaries")
-
-  @@schema("cadence")
-}
-
-enum MergeRung {
-  guid
-  url
-  content
-
-  @@map("merge_rung")
-
   @@schema("cadence")
 }
 
@@ -433,18 +381,18 @@ enum MergeRung {
 /// works or does not and nobody can tell which — the unread count looks the
 /// same either way. The health screen is built entirely from this table.
 model FetchLog {
-  id         BigInt   @id @default(autoincrement())
-  feedId     BigInt   @map("feed_id")
-  at         DateTime @default(now())
-  statusCode Int?     @db.SmallInt @map("status_code")
-  bytes      Int?
-  itemsSeen  Int      @default(0) @map("items_seen")
-  itemsNew   Int      @default(0) @map("items_new")
+  id              BigInt   @id @default(autoincrement())
+  feedId          BigInt   @map("feed_id")
+  at              DateTime @default(now())
+  statusCode      Int?     @map("status_code") @db.SmallInt
+  bytes           Int?
+  itemsSeen       Int      @default(0) @map("items_seen")
+  itemsNew        Int      @default(0) @map("items_new")
   /// Split by rung, because WHICH rung collapsed an item is the useful fact: a
   /// feed collapsing by address is a feed whose GUIDs cannot be trusted.
-  mergedByGuid    Int @default(0) @map("merged_by_guid")
-  mergedByUrl     Int @default(0) @map("merged_by_url")
-  mergedByContent Int @default(0) @map("merged_by_content")
+  mergedByGuid    Int      @default(0) @map("merged_by_guid")
+  mergedByUrl     Int      @default(0) @map("merged_by_url")
+  mergedByContent Int      @default(0) @map("merged_by_content")
   /// The guid-trust signal, and NOT derivable from the three counters above.
   ///
   /// Items that matched an existing article while carrying a guid that pointed
@@ -453,16 +401,15 @@ model FetchLog {
   /// already trusted: on an untrusted feed rung 1 does not route, so everything
   /// merges at rung 2 and that rate is 1.0 for a well-behaved publisher. Since
   /// every feed starts untrusted, the literal formula flags them all.
-  guidAgreed      Int @default(0) @map("guid_agreed")
-  guidChurned     Int @default(0) @map("guid_churned")
-  revised         Int @default(0)
-  errorCode       String? @map("error_code")
+  guidAgreed      Int      @default(0) @map("guid_agreed")
+  guidChurned     Int      @default(0) @map("guid_churned")
+  revised         Int      @default(0)
+  errorCode       String?  @map("error_code")
   note            String?
 
   feed Feed @relation(fields: [feedId], references: [id], onDelete: Cascade)
 
   @@index([feedId, at(sort: Desc)])
   @@map("fetch_log")
-
   @@schema("cadence")
 }

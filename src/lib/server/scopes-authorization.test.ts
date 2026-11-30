@@ -36,7 +36,6 @@ const viewerFor = (id: string): Viewer => ({
     name: "Scope probe",
     initials: "SP",
     tz: "UTC",
-    aiEnabled: false,
   },
 });
 

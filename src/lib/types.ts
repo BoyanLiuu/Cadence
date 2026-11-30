@@ -384,7 +384,6 @@ export type User = {
   name: string;
   initials: string;
   tz: string;
-  aiEnabled: boolean;
 };
 
 /**
@@ -514,7 +513,7 @@ export const PAGE_SIZE = 50;
  * 1" rather than "of 0".
  *
  * HERE RATHER THAN IN EITHER SERVICE, because it was written twice — the same
- * three tokens in `article-service.db.ts` and `article-service.fixtures.ts`.
+ * three tokens in `article-service.db.ts`.
  * Two copies of the arithmetic that decides how many page buttons to draw is
  * exactly the drift Appendix C's parity rule exists to catch, and it would
  * have shown up as the two implementations disagreeing about `pages` for the

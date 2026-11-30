@@ -111,7 +111,6 @@ function guidHashOf(article: { id: number; feedId: number }): Uint8Array<ArrayBu
 async function main() {
   // Order matters: children before parents, or the foreign keys refuse.
   await prisma.fetchLog.deleteMany();
-  await prisma.summary.deleteMany();
   await prisma.userArticle.deleteMany();
   await prisma.articleUrl.deleteMany();
   await prisma.article.deleteMany();
@@ -126,7 +125,6 @@ async function main() {
       email: sampleUser.email,
       name: sampleUser.name,
       tz: sampleUser.tz,
-      aiEnabled: sampleUser.aiEnabled,
     },
   });
 
@@ -575,7 +573,7 @@ async function main() {
    *
    * `setval` with the max, or 1 when the table is empty.
    */
-  for (const table of ["feeds", "folders", "articles", "summaries", "fetch_log"]) {
+  for (const table of ["feeds", "folders", "articles", "fetch_log"]) {
     // SCHEMA-QUALIFIED. `$executeRawUnsafe` is passed through verbatim, and the
     // connection's search_path is `public, extensions` — only Prisma's
     // GENERATED queries know about `schemas = ["cadence"]`.
@@ -688,10 +686,6 @@ async function main() {
           folderId: sub.folderId === null ? null : (folderIdFor.get(sub.folderId) ?? null),
           customTitle: sub.customTitle,
           fullTextMode: sub.fullTextMode,
-          // Copied even though no fixture sets it. A clone that omits one
-          // column is a clone that silently diverges the day something fills
-          // it in, and nothing here would fail to say so.
-          filterRules: sub.filterRules ?? undefined,
           createdAt: sub.createdAt,
         },
       });
@@ -711,7 +705,6 @@ async function main() {
           articleId: mark.articleId,
           readAt: mark.readAt,
           savedAt: mark.savedAt,
-          progress: mark.progress,
         },
       });
     }

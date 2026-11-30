@@ -246,7 +246,7 @@ describe("marking rows read as they scroll past", () => {
 
   it("GIVES UP on a refusal that repeating cannot fix, and undims", async () => {
     /*
-     * 401 (session expired) and 501 (fixtures mode, no database) fail
+     * 401 (session expired) and 501 (no database configured) fail
      * identically forever. Retrying grew `pending` without bound and every
      * later flush re-sent the whole accumulated set — and the rows stayed
      * dimmed, claiming marks the server never recorded.

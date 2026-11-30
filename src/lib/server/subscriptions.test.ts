@@ -28,7 +28,7 @@ import {
  *   invisible with twelve fixture articles, and grows as readers × articles.
  *
  * It builds its own readers and feeds and removes them: the seeded corpus is
- * `service-parity`'s fixture, not scratch space.
+ * what the other suites assert against, not scratch space.
  */
 
 const describeDb = CAN_WRITE_DB ? describe : describe.skip;

@@ -1,6 +1,7 @@
 import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 
+import { AddFeedDialog } from "@/components/add-feed/dialog";
 import { FetchNow } from "@/components/health/fetch-now";
 import { effectiveIntervalSeconds } from "@/lib/schedule/interval";
 import type { FetchLogEntry, Folder, SubscriptionWithUnread } from "@/lib/types";
@@ -249,12 +250,18 @@ export function HealthTable({
           Follow a feed and this table fills with its checks — how often it answered, how much it
           repeated itself, and when it is due next.
         </p>
-        <Link
-          href="/add"
-          className="border-ink px-md py-xs hover:bg-paper-2 inline-flex min-h-10 items-center border no-underline"
-        >
-          Add a feed
-        </Link>
+        {/*
+         * THE DIALOG ITSELF, not a link to a page.
+         *
+         * This was `<Link href="/add">`, and that page is gone: adding a feed
+         * is the app bar's modal now, and keeping a second full-page
+         * implementation of one capability meant two UIs to hold in step over
+         * the same two actions. An empty state wants a working control rather
+         * than a sentence pointing at the bar, so it mounts its own trigger —
+         * the component carries its own state, so two instances do not
+         * interfere.
+         */}
+        <AddFeedDialog />
       </section>
     );
   }

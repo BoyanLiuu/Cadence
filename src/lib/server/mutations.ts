@@ -1,4 +1,3 @@
-import { resolveSample } from "@/lib/fixtures/discover";
 import type {
   DiscoveryResult,
   Extraction,
@@ -11,7 +10,7 @@ import type {
   Viewer,
 } from "@/lib/types";
 
-import { dataSource } from "./article-service";
+import { hasDatabase } from "./article-service";
 import { applyReadState, applyScopeRead, type ReadStateResult } from "./read-state.db";
 import { discoverAt } from "@/lib/ingest/discover";
 import { applyExtraction } from "./extract.db";
@@ -77,8 +76,11 @@ export class NotImplementedInStaticPhase extends Error {
  * Distinct from `NotImplementedInStaticPhase`, which means "this milestone has
  * not happened yet" and carries the milestone in its message. This means the
  * code exists and the configuration does not — a different thing to tell
- * somebody, and the only honest answer in fixtures mode, where the corpus is
- * deep-frozen and a "write" could only pretend.
+ * somebody: the endpoint exists and there is nowhere for it to write.
+ *
+ * KEYED ON `DATABASE_URL` rather than on which service implementation loaded,
+ * which is what let this error survive the fixtures implementation being
+ * retired. `/api/read-state` catches it by type to answer 501.
  */
 export class NoDatabase extends Error {
   constructor(readonly endpoint: string) {
@@ -118,14 +120,6 @@ export type UpdateSubscriptionInput = {
 export async function discoverFeeds(viewer: Viewer, url: string): Promise<DiscoveryResult> {
   assertCan(viewer, "discover");
 
-  /*
-   * FIXTURES MODE KEEPS THE SAMPLE MAP, which is not a fallback but the point
-   * of it: a clone with no database still demonstrates every state this screen
-   * has, and 561 of this project's tests predate the schema. Appendix C's "M5
-   * pure, M12 networked" is this branch.
-   */
-  if (dataSource !== "db") return resolveSample(url);
-
   const found = await discoverAt(url);
   if (found.kind !== "found") return found;
 
@@ -146,7 +140,7 @@ export async function discoverFeeds(viewer: Viewer, url: string): Promise<Discov
 export async function subscribe(viewer: Viewer, input: SubscribeInput): Promise<Subscription> {
   assertCan(viewer, "subscribe");
   const user = requireUser(viewer);
-  if (dataSource !== "db") throw new NoDatabase("POST /api/subscriptions");
+  if (!hasDatabase) throw new NoDatabase("POST /api/subscriptions");
 
   /*
    * VALIDATED HERE, where the trust boundary is. Three separate failures were
@@ -193,7 +187,7 @@ export async function updateSubscription(
 ): Promise<Subscription> {
   assertCan(viewer, "subscribe");
   const user = requireUser(viewer);
-  if (dataSource !== "db") throw new NoDatabase("PATCH /api/subscriptions/:feedId");
+  if (!hasDatabase) throw new NoDatabase("PATCH /api/subscriptions/:feedId");
   if (!Number.isSafeInteger(feedId)) throw new Error(`Not a feed id: ${JSON.stringify(feedId)}`);
 
   /*
@@ -237,7 +231,7 @@ export async function updateSubscription(
 export async function createNewFolder(viewer: Viewer, name: string): Promise<Folder> {
   assertCan(viewer, "subscribe");
   const user = requireUser(viewer);
-  if (dataSource !== "db") throw new NoDatabase("creating a folder");
+  if (!hasDatabase) throw new NoDatabase("creating a folder");
 
   return createFolder(user.id, name);
 }
@@ -246,7 +240,7 @@ export async function createNewFolder(viewer: Viewer, name: string): Promise<Fol
 export async function unsubscribe(viewer: Viewer, feedId: number): Promise<void> {
   assertCan(viewer, "unsubscribe");
   const user = requireUser(viewer);
-  if (dataSource !== "db") throw new NoDatabase("DELETE /api/subscriptions/:feedId");
+  if (!hasDatabase) throw new NoDatabase("DELETE /api/subscriptions/:feedId");
   if (!Number.isSafeInteger(feedId)) throw new Error(`Not a feed id: ${JSON.stringify(feedId)}`);
 
   return removeSubscription(user.id, feedId);
@@ -277,7 +271,7 @@ export async function setReadState(
   assertCan(viewer, "set-read-state");
   const user = requireUser(viewer);
 
-  if (dataSource !== "db") {
+  if (!hasDatabase) {
     /*
      * `NoDatabase`, not the phase error. That one's message is "… arrives in
      * M11", which is now false and was briefly worse — passing "a database" as
@@ -324,7 +318,7 @@ export async function markScopeRead(
     throw new Error(`Not a scope: ${JSON.stringify(scope)}`);
   }
 
-  if (dataSource !== "db") throw new NoDatabase("mark all read");
+  if (!hasDatabase) throw new NoDatabase("mark all read");
 
   return applyScopeRead(user.id, scope, filter);
 }
@@ -352,7 +346,7 @@ function isScope(value: unknown): value is Scope {
 export async function saveArticle(viewer: Viewer, id: number, saved = true): Promise<SavedResult> {
   assertCan(viewer, "save");
   const user = requireUser(viewer);
-  if (dataSource !== "db") throw new NoDatabase("saving an article");
+  if (!hasDatabase) throw new NoDatabase("saving an article");
 
   return applySaved(user.id, id, saved);
 }
@@ -368,7 +362,7 @@ export async function saveArticle(viewer: Viewer, id: number, saved = true): Pro
 export async function extractArticle(viewer: Viewer, id: number): Promise<Extraction> {
   assertCan(viewer, "extract");
   const user = requireUser(viewer);
-  if (dataSource !== "db") throw new NoDatabase("POST /api/articles/:id/extract");
+  if (!hasDatabase) throw new NoDatabase("POST /api/articles/:id/extract");
 
   return applyExtraction(user.id, id);
 }
@@ -411,7 +405,7 @@ export async function extractArticle(viewer: Viewer, id: number): Promise<Extrac
 export async function fetchFeedNow(viewer: Viewer, feedId: number): Promise<FetchNowResult> {
   assertCan(viewer, "fetch-now");
   const user = requireUser(viewer);
-  if (dataSource !== "db") throw new NoDatabase("fetching a feed now");
+  if (!hasDatabase) throw new NoDatabase("fetching a feed now");
   if (!Number.isSafeInteger(feedId)) throw new Error(`Not a feed id: ${JSON.stringify(feedId)}`);
 
   const due = await makeFeedDue(user.id, feedId);

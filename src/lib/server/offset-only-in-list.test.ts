@@ -66,11 +66,12 @@ describe("OFFSET only in the one query that paginates", () => {
   }
 
   /*
-   * The two files allowed to page, and nothing else. Named rather than
-   * pattern-matched, so a third implementation has to be added here on
+   * The ONE file allowed to page, and nothing else. Named rather than
+   * pattern-matched, so a second implementation has to be added here on
    * purpose — which is the moment to ask whether it should be paging at all.
+   * It was two until `article-service.fixtures.ts` was retired.
    */
-  const PAGINATES = ["article-service.db.ts", "article-service.fixtures.ts"];
+  const PAGINATES = ["article-service.db.ts"];
   const isPaginator = (path: string) => PAGINATES.some((f) => path.endsWith(`/${f}`));
 
   it.each(files.map((f) => [f.replace(`${process.cwd()}/`, ""), f]))(
@@ -112,27 +113,24 @@ describe("OFFSET only in the one query that paginates", () => {
     expect(withoutComments(sample).match(/\boffset\b(?!\w)/gi)).toBeNull();
   });
 
-  it.each(["article-service.fixtures.ts", "article-service.db.ts"])(
-    "%s still pages, and still orders totally",
-    (file) => {
-      /*
-       * The mirror of the rule: proving the offset is bounded is only half of
-       * it. A list that paged without a TOTAL ORDER is where offset paging
-       * actually breaks — two rows sharing a `published_at` swap between the
-       * query for page 1 and the query for page 2, so one appears twice and
-       * the other never. The `id` tie-break is what prevents that, in both
-       * implementations, and `pagination.test.ts` asserts the behaviour this
-       * asserts the cause of.
-       *
-       * Asserted on BOTH — `article-service.ts` is only a chooser, so pointing
-       * this at it passed vacuously.
-       */
-      const source = readFileSync(join(SERVER_DIR, file), "utf8");
-      expect(source).toContain("PAGE_SIZE");
-      expect(source).toMatch(/publishedAt/);
-      expect(source).toMatch(/\bid\b/);
-    },
-  );
+  it.each(["article-service.db.ts"])("%s still pages, and still orders totally", (file) => {
+    /*
+     * The mirror of the rule: proving the offset is bounded is only half of
+     * it. A list that paged without a TOTAL ORDER is where offset paging
+     * actually breaks — two rows sharing a `published_at` swap between the
+     * query for page 1 and the query for page 2, so one appears twice and
+     * the other never. The `id` tie-break is what prevents that, in both
+     * implementations, and `pagination.test.ts` asserts the behaviour this
+     * asserts the cause of.
+     *
+     * Asserted on BOTH — `article-service.ts` is only a chooser, so pointing
+     * this at it passed vacuously.
+     */
+    const source = readFileSync(join(SERVER_DIR, file), "utf8");
+    expect(source).toContain("PAGE_SIZE");
+    expect(source).toMatch(/publishedAt/);
+    expect(source).toMatch(/\bid\b/);
+  });
 
   it("the real paginator offsets by whole pages, never by a row count", () => {
     /*

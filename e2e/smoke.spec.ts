@@ -112,11 +112,13 @@ test("the session-ended page offers a way out, as a form and not a link", async 
  * it by REDIRECTING, not by rendering the service's `NotAllowedError` as a 500,
  * which is what they did before `requireViewer()` existed.
  *
- * All five are listed rather than one standing in for the rest, because the
+ * EVERY ONE IS LISTED rather than one standing in for the rest, because the
  * gate is per-page: `/design` was missed in the first pass and answered 500 for
- * an anonymous visitor while its four neighbours redirected.
+ * an anonymous visitor while its neighbours redirected. It and `/add` are no
+ * longer in the list because both screens are gone — `/design` was a
+ * design-system showcase and `/add` was a second UI for the app bar's modal.
  */
-for (const path of ["/reader", "/saved", "/feeds", "/add", "/design"]) {
+for (const path of ["/reader", "/saved", "/feeds"]) {
   test(`${path} sends a signed-out visitor to sign in`, async ({ page }) => {
     const response = await page.goto(path);
 

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /*
  * What this suite is for: the hole review found in `getViewer()`.
  *
- * Its first version answered the fixture reader whenever `dataSource` was
+ * Its first version answered the fixture reader whenever the service was
  * `"fixtures"` — and an UNSET `DATABASE_URL` is enough to cause that. So a
  * deploy that lost its database, or one where the variable was never set,
  * handed every anonymous visitor a signed-in reader with every capability:
@@ -55,7 +55,7 @@ vi.mock("@/lib/db/client", () => ({
   },
 }));
 
-const ENV_KEYS = ["DATABASE_URL", "CADENCE_DATA_SOURCE", "CADENCE_TEST_VIEWER"] as const;
+const ENV_KEYS = ["DATABASE_URL", "CADENCE_TEST_VIEWER"] as const;
 
 /** Resolves `getViewer()` with a fresh module registry, so the env is read now. */
 async function viewerWith(env: Partial<Record<(typeof ENV_KEYS)[number], string>>) {
@@ -92,17 +92,17 @@ describe("getViewer fails closed", () => {
     expect(await viewerWith({})).toEqual({ kind: "anon" });
   });
 
-  it("CADENCE_DATA_SOURCE=fixtures does NOT make a visitor a reader", async () => {
-    /*
-     * The second fail-open, found by review after the first was fixed. That
-     * variable chooses which IMPLEMENTATION answers a query; nothing about it
-     * says who is asking. While it opened this door, setting it — a reasonable
-     * thing to do when comparing the two services — handed every anonymous
-     * visitor a signed-in reader with every capability.
-     */
-    expect(await viewerWith({ CADENCE_DATA_SOURCE: "fixtures" })).toEqual({ kind: "anon" });
-  });
-
+  /*
+   * A CASE WAS REMOVED HERE, deliberately rather than by neglect.
+   *
+   * It asserted that `CADENCE_DATA_SOURCE=fixtures` did not make a visitor a
+   * reader — the second fail-open review found, after the first was fixed.
+   * That variable no longer exists: it was retired with the fixtures service
+   * implementation. The test would now set an env var nothing reads, which is
+   * true of every string, so it asserted nothing. The door it guarded is
+   * described in `viewer.ts`; the case above still covers the real rule, which
+   * is that a MISSING configuration yields `anon`.
+   */
   it("sends a SCREEN to /session-ended, which can clear the cookie", async () => {
     /*
      * The point of typing `StaleSession`, and it had no test: `getViewer()`

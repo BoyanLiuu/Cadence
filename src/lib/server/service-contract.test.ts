@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { CAPABILITIES, PAGE_SIZE } from "@/lib/types";
 
 import * as service from "./article-service";
+import { hasDatabase } from "./article-service";
 import * as mutations from "./mutations";
 import { NoDatabase, NotImplementedInStaticPhase } from "./mutations";
 import { assertCan, getViewer, NotAllowedError } from "./viewer";
@@ -41,16 +42,10 @@ const isWrite = (value: unknown): value is (...args: unknown[]) => Promise<unkno
 
 describe("the service layer keeps Appendix C's contract", () => {
   // Only the FUNCTIONS are subject to the async/viewer-first rules. The module
-  // also exports `dataSource`, a string naming which implementation is live.
+  // also exports `hasDatabase`, a boolean saying whether there is one to talk
+  // to — it replaced `dataSource` when the fixtures implementation was retired.
   const reads = Object.entries(service).filter(([, v]) => typeof v === "function");
   const writes = Object.entries(mutations).filter(([, v]) => isWrite(v));
-
-  it("reports which implementation is live rather than leaving it inferred", () => {
-    // M6 made this module a chooser between fixtures and Postgres. Which one
-    // is running is a fact worth being able to state — the health screen says
-    // it, rather than a reader guessing from whether the numbers look real.
-    expect(["db", "fixtures"]).toContain(service.dataSource);
-  });
 
   it("exports the functions Appendix C names, plus the four it did not", () => {
     // Appendix C names three reads. Four more were added where a screen needed
@@ -82,9 +77,9 @@ describe("the service layer keeps Appendix C's contract", () => {
     // was added without that decision being made.
     expect(Object.keys(service).sort()).toEqual([
       "countUnread",
-      "dataSource",
       "getArticle",
       "getFeedHealth",
+      "hasDatabase",
       "listArticles",
       "listFeedLabels",
       "listFolders",
@@ -232,7 +227,7 @@ describe("every declared mutation is implemented", () => {
     const viewer = await getViewer();
     const outcome = mutations.setReadState(viewer, [], true);
 
-    if (service.dataSource === "db") {
+    if (hasDatabase) {
       await expect(outcome).resolves.toEqual({ applied: 0, ignored: 0 });
     } else {
       await expect(outcome).rejects.toBeInstanceOf(NoDatabase);
@@ -287,10 +282,9 @@ describe("every declared mutation is implemented", () => {
      * resolves rather than throwing its phase receipt.
      */
     const viewer = await getViewer();
-    const [address, kind] =
-      service.dataSource === "db"
-        ? ["http://169.254.169.254/", "invalid"]
-        : ["tidewaterletters.example", "found"];
+    const [address, kind] = hasDatabase
+      ? ["http://169.254.169.254/", "invalid"]
+      : ["tidewaterletters.example", "found"];
 
     const result = await mutations.discoverFeeds(viewer, address);
     expect(result.kind).toBe(kind);

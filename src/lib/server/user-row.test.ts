@@ -29,10 +29,7 @@ const CLERK = vi.hoisted(() => ({
 
 const DB = vi.hoisted(() => ({
   /** Rows by id, as the database would hold them. */
-  rows: new Map<
-    string,
-    { id: string; email: string; name: string; tz: string; aiEnabled: boolean }
-  >(),
+  rows: new Map<string, { id: string; email: string; name: string; tz: string }>(),
   /** Thrown by the next write, once. */
   failWith: null as { code: string; meta: { target: string[] } } | null,
   /** Whether the conflicting row lands under OUR id (an id race) or not. */
@@ -80,11 +77,11 @@ vi.mock("@/lib/db/client", () => ({
            * which case this is.
            */
           if (DB.raceWinnerAppears) {
-            DB.rows.set(data.id, { ...data, tz: "UTC", aiEnabled: false });
+            DB.rows.set(data.id, { ...data, tz: "UTC" });
           }
           return Promise.reject(Object.assign(new Error("unique violation"), error));
         }
-        DB.rows.set(data.id, { ...data, tz: "UTC", aiEnabled: false });
+        DB.rows.set(data.id, { ...data, tz: "UTC" });
         return Promise.resolve(DB.rows.get(data.id));
       },
       update: ({
@@ -136,7 +133,6 @@ describe("the users row on a first authenticated request", () => {
     // one is about what happens when a REAL session is resolved.
     savedTestViewer = process.env.CADENCE_TEST_VIEWER;
     delete process.env.CADENCE_TEST_VIEWER;
-    delete process.env.CADENCE_DATA_SOURCE;
     process.env.DATABASE_URL = "postgres://stub";
 
     DB.rows.clear();
@@ -165,7 +161,6 @@ describe("the users row on a first authenticated request", () => {
         name: "Wren Alder",
         initials: "WA",
         tz: "UTC",
-        aiEnabled: false,
       },
     });
     expect(DB.creates).toBe(1);
@@ -179,7 +174,6 @@ describe("the users row on a first authenticated request", () => {
       email: "wren@example.com",
       name: "Wren Alder",
       tz: "UTC",
-      aiEnabled: false,
     });
 
     await resolveViewer();
@@ -198,7 +192,6 @@ describe("the users row on a first authenticated request", () => {
       email: "user_new@placeholder.invalid",
       name: "Signed-in reader",
       tz: "UTC",
-      aiEnabled: false,
     });
 
     const viewer = await resolveViewer();

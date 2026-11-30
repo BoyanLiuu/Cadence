@@ -142,6 +142,15 @@ describeDb("against a real database", () => {
       SELECT tablename FROM pg_tables WHERE schemaname = 'cadence'
     `;
     const names = new Set(rows.map((r) => r.tablename));
+    /*
+     * `summaries` IS NOT IN THIS LIST, and the one above still has it. That
+     * difference is the point rather than an oversight: the list above reads
+     * the INITIAL migration's SQL, which is frozen and still creates the table
+     * with RLS on it, while this one asks the LIVE database what exists after
+     * every migration has run — and `20261130090000_drop_unbuilt_features`
+     * drops it. Prisma checksums applied migrations, so the history cannot be
+     * edited to agree.
+     */
     for (const table of [
       "users",
       "feeds",
@@ -150,7 +159,6 @@ describeDb("against a real database", () => {
       "articles",
       "article_urls",
       "user_articles",
-      "summaries",
       "fetch_log",
     ]) {
       expect(names.has(table), `missing table ${table}`).toBe(true);

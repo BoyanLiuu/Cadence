@@ -22,8 +22,9 @@ import { ArticleNotReachable, applySaved } from "./saved.db";
  *   "not saved" by deleting it marks the article unread — invisible until
  *   somebody notices their unread count went up.
  *
- * It builds its own reader, feed and articles: the seeded corpus is
- * `service-parity`'s fixture, not scratch space.
+ * It builds its own reader, feed and articles. The seeded corpus is what the
+ * other suites ASSERT AGAINST, not scratch space — four workers share one
+ * database, so a test that mutates it makes somebody else's run flaky.
  */
 
 const describeDb = CAN_WRITE_DB ? describe : describe.skip;

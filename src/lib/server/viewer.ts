@@ -65,19 +65,12 @@ export function initialsFor(name: string, email: string): string {
 }
 
 /** A `users` row as the domain type, with the chip's initials derived. */
-const toUser = (row: {
-  id: string;
-  email: string;
-  name: string;
-  tz: string;
-  aiEnabled: boolean;
-}): User => ({
+const toUser = (row: { id: string; email: string; name: string; tz: string }): User => ({
   id: row.id,
   email: row.email,
   name: row.name,
   initials: initialsFor(row.name, row.email),
   tz: row.tz,
-  aiEnabled: row.aiEnabled,
 });
 
 /**
@@ -244,35 +237,39 @@ function uniqueViolationOn(error: unknown): "email" | "other" | null {
  * memoisation one render is half a dozen `findUnique`s and, on a first sign-in,
  * several racing inserts.
  *
- * IT FAILS CLOSED, and the first version did not. It answered the fixture
- * reader whenever `dataSource` was `"fixtures"` — which an UNSET
- * `DATABASE_URL` is enough to cause — so a deploy that lost its database
+ * IT FAILS CLOSED, and two earlier versions did not. The first answered the
+ * fixture reader whenever the service was running on fixtures — which an UNSET
+ * `DATABASE_URL` was enough to cause — so a deploy that lost its database
  * handed every anonymous visitor a signed-in reader with every capability.
  * That is the `NODE_ENV` mistake this module argues against two paragraphs up,
  * made with a different ambient variable, and it fails open where
- * `/api/cron/poll` fails closed.
+ * `/api/cron/poll` fails closed. The second honoured
+ * `CADENCE_DATA_SOURCE=fixtures` for the same effect, one door narrower.
  *
- * So the fixture reader is only ever answered when something SAYS SO:
- * `CADENCE_DATA_SOURCE=fixtures`, which is how the parity suite runs both
- * implementations, or `CADENCE_TEST_VIEWER`. A missing database now yields
- * `anon` and the sign-in redirect, which is wrong-but-safe rather than
- * silently public. (Appendix C's "a clone with no database renders every
- * screen" stopped being reachable the moment `clerkMiddleware()` began
- * throwing without its keys — that property is gone for a different reason,
- * and pretending to keep it here is what opened the hole.)
+ * NEITHER DOOR EXISTS NOW, and not only because they were closed: the fixtures
+ * implementation and that variable were both retired, so the only remaining
+ * way to be answered the fixture reader is `CADENCE_TEST_VIEWER`, which says
+ * exactly that and nothing else. A missing database yields `anon` and the
+ * sign-in redirect, which is wrong-but-safe rather than silently public.
+ *
+ * (Appendix C's "a clone with no database renders every screen" stopped being
+ * reachable the moment `clerkMiddleware()` began throwing without its keys —
+ * that property was already gone for a different reason, and pretending to
+ * keep it here is what opened the hole.)
  */
 export const getViewer = cache(async (): Promise<Viewer> => {
   /*
    * ONE DOOR, and it is a test switch rather than a mode.
    *
    * `CADENCE_DATA_SOURCE=fixtures` used to open it too, and review was right
-   * that it should not: that variable chooses which IMPLEMENTATION answers a
-   * query, and nothing about it says who is asking. Honouring it here meant
-   * `CADENCE_DATA_SOURCE=fixtures` — a reasonable thing to set while comparing
-   * the two services — silently handed every anonymous visitor a signed-in
-   * reader with every capability. The same fail-open shape as the
-   * `DATABASE_URL` version before it, one door narrower, and no suite needed
-   * it: `vitest.setup.ts` sets `CADENCE_TEST_VIEWER` for all of them.
+   * that it should not: that variable chose which IMPLEMENTATION answered a
+   * query, and nothing about it said who was asking. Honouring it here meant
+   * that setting it — a reasonable thing to do while comparing the two
+   * services — silently handed every anonymous visitor a signed-in reader with
+   * every capability. The same fail-open shape as the `DATABASE_URL` version
+   * before it, one door narrower, and no suite needed it: `vitest.setup.ts`
+   * sets `CADENCE_TEST_VIEWER` for all of them. The variable has since been
+   * retired with the implementation it chose, so this is now the only door.
    *
    * The row is NOT created here. The fixture reader is seeded, and a suite that
    * finds it missing should fail loudly rather than have this quietly

@@ -42,7 +42,7 @@ const MAX_BATCH = 500;
 /**
  * Whether a failed flush is worth repeating.
  *
- * TRANSIENT ONLY. A 401 (session expired) or 501 (fixtures mode, no database)
+ * TRANSIENT ONLY. A 401 (session expired) or 501 (no database configured)
  * will fail identically forever, and retrying them grows `pending` without
  * bound while every later flush re-sends the whole accumulated set. The
  * optimistic dim is rolled back in that case, because a row that looks read and
