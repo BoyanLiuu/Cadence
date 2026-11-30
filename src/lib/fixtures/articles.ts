@@ -41,7 +41,6 @@ type ArticleSeed = Omit<
       | "revision"
       | "arrivals"
       | "extractStatus"
-      | "wasReadAt"
     >
   >;
 
@@ -468,8 +467,9 @@ const designed: Article[] = [
 
   // ----------------------------------------------------- Plainfield Changelog
   A({
-    // The one feed with resurfaceOnRevision on, so `wasReadAt` records what the
-    // read state had been before the edit returned it to unread (§6.2).
+    // A revised article, which is what exercises the "Revised" badge and the
+    // redline in the reading pane (§6.2). It also carried `wasReadAt` while
+    // `resurface_on_revision` existed; an edit now always keeps the read mark.
     id: 126,
     feedId: 10,
     title: "Plainfield 4.2: offline maps and a faster import",
@@ -480,7 +480,6 @@ const designed: Article[] = [
     words: 380,
     revisedAt: "11-12T09:30",
     revisionCount: 1,
-    wasReadAt: D("11-11T22:05"),
     summary:
       "Maps now work without a connection, and importing a large file takes a third of the time.",
     body: "<h3>What's new</h3><ul><li>Maps download for offline use, a region at a time</li><li>Importing a 50 MB file takes a third of the time it did in 4.1</li><li>Search keeps your last ten queries</li></ul><h3>Known issue</h3><p>On some tablets the offline map shows blank tiles at the edge of a region. A fix is in 4.2.1.</p>",

@@ -150,7 +150,6 @@ export type Subscription = {
   folderId: number | null;
   customTitle: string | null;
   fullTextMode: FullTextMode;
-  resurfaceOnRevision: boolean;
   subscribedAt: string;
 };
 
@@ -264,8 +263,6 @@ export type Article = {
   // -- the viewer's state, from `user_articles`. A missing row means unread.
   readAt: string | null;
   savedAt: string | null;
-  /** Only where a feed opts into resurfacing; shows what the read state had been. */
-  wasReadAt?: string;
 };
 
 // ---------------------------------------------------------------- ingest
@@ -511,3 +508,18 @@ export type Page<T> = {
 
 /** §3: 50 per page. */
 export const PAGE_SIZE = 50;
+
+/**
+ * Pages needed for a row count. At least 1, so an empty list reads "Page 1 of
+ * 1" rather than "of 0".
+ *
+ * HERE RATHER THAN IN EITHER SERVICE, because it was written twice — the same
+ * three tokens in `article-service.db.ts` and `article-service.fixtures.ts`.
+ * Two copies of the arithmetic that decides how many page buttons to draw is
+ * exactly the drift Appendix C's parity rule exists to catch, and it would
+ * have shown up as the two implementations disagreeing about `pages` for the
+ * same list.
+ */
+export function pageCount(total: number): number {
+  return Math.max(1, Math.ceil(total / PAGE_SIZE));
+}

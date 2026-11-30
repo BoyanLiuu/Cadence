@@ -57,7 +57,6 @@ const toSubscription = (row: {
   folderId: bigint | null;
   customTitle: string | null;
   fullTextMode: Subscription["fullTextMode"];
-  resurfaceOnRevision: boolean;
   createdAt: Date;
 }): Subscription => ({
   userId: row.userId,
@@ -65,7 +64,6 @@ const toSubscription = (row: {
   folderId: row.folderId === null ? null : Number(row.folderId),
   customTitle: row.customTitle,
   fullTextMode: row.fullTextMode,
-  resurfaceOnRevision: row.resurfaceOnRevision,
   subscribedAt: row.createdAt.toISOString(),
 });
 
@@ -329,7 +327,6 @@ export async function editSubscription(
     folderId?: number | null;
     customTitle?: string | null;
     fullTextMode?: Subscription["fullTextMode"];
-    resurfaceOnRevision?: boolean;
   },
 ): Promise<Subscription> {
   await checkFolder(userId, input.folderId);
@@ -350,9 +347,6 @@ export async function editSubscription(
       : {}),
     ...(input.customTitle !== undefined ? { customTitle: input.customTitle } : {}),
     ...(input.fullTextMode !== undefined ? { fullTextMode: input.fullTextMode } : {}),
-    ...(input.resurfaceOnRevision !== undefined
-      ? { resurfaceOnRevision: input.resurfaceOnRevision }
-      : {}),
   };
 
   /*

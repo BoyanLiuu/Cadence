@@ -184,7 +184,6 @@ export function toSubscription(row: {
   folderId: bigint | null;
   customTitle: string | null;
   fullTextMode: string;
-  resurfaceOnRevision: boolean;
   createdAt: Date;
 }): Subscription {
   return {
@@ -193,7 +192,6 @@ export function toSubscription(row: {
     folderId: row.folderId === null ? null : num(row.folderId),
     customTitle: row.customTitle,
     fullTextMode: row.fullTextMode as Subscription["fullTextMode"],
-    resurfaceOnRevision: row.resurfaceOnRevision,
     subscribedAt: isoRequired(row.createdAt),
   };
 }
@@ -291,7 +289,7 @@ function bodyOf(row: ArticleRow): string {
  */
 export function toArticle(
   row: ArticleRow,
-  userState: { readAt: Date | null; savedAt: Date | null; wasReadAt: Date | null } | null,
+  userState: { readAt: Date | null; savedAt: Date | null } | null,
   /**
    * Every feed that delivered this article, from `article_feeds`.
    *
@@ -382,7 +380,6 @@ export function toArticle(
           })),
     readAt: iso(userState?.readAt ?? null),
     savedAt: iso(userState?.savedAt ?? null),
-    ...(userState?.wasReadAt ? { wasReadAt: isoRequired(userState.wasReadAt) } : {}),
   };
 }
 

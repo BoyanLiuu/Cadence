@@ -31,7 +31,8 @@ const sql = readFileSync(MIGRATION, "utf8");
  * Needed for any assertion about ORDER: the header comment explains the
  * `SET search_path` line, so a naive `indexOf` finds the explanation before the
  * statement and the ordering check fails on prose. Same trap as
- * `no-offset.test.ts`, which failed on the comments describing its own rule.
+ * `offset-only-in-list.test.ts`, which failed on the comments describing its
+ * own rule.
  */
 const statements = sql.replace(/^\s*--.*$/gm, "");
 

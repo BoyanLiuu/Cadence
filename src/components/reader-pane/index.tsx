@@ -115,10 +115,7 @@ function RevisionNote({ article }: { article: Article }) {
 
   return (
     <div className="px-lg py-md bg-paper-2">
-      <p className="text-ink text-sm font-medium">
-        Revised {stamp(article.revisedAt)}
-        {article.wasReadAt ? " · returned to unread, because this feed asks for that" : ""}
-      </p>
+      <p className="text-ink text-sm font-medium">Revised {stamp(article.revisedAt)}</p>
       {article.revision && (
         <p className="mt-sm text-ink-2 max-w-[66ch] leading-[1.7]">
           {article.revision.map((span, i) =>
@@ -139,11 +136,13 @@ function RevisionNote({ article }: { article: Article }) {
           )}
         </p>
       )}
-      <p className="mt-xs text-muted text-sm">
-        {article.wasReadAt
-          ? `You had read it at ${stamp(article.wasReadAt)}.`
-          : "It stayed read: an edit is not a re-publication."}
-      </p>
+      {/*
+       * ALWAYS THE SAME SENTENCE NOW. The other branch said "You had read it
+       * at …" for an article a feed had opted to put back in unread — the
+       * per-subscription `resurface_on_revision`, removed along with the
+       * `was_read_at` column it was the only reader of.
+       */}
+      <p className="mt-xs text-muted text-sm">It stayed read: an edit is not a re-publication.</p>
     </div>
   );
 }

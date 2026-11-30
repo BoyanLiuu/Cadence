@@ -193,7 +193,6 @@ async function main() {
         folderId: sub.folderId === null ? null : BigInt(sub.folderId),
         customTitle: sub.customTitle,
         fullTextMode: sub.fullTextMode,
-        resurfaceOnRevision: sub.resurfaceOnRevision,
         createdAt: new Date(sub.subscribedAt),
       },
     });
@@ -224,7 +223,7 @@ async function main() {
          * The consequence is not a failed lookup, which would be visible. The
          * first poll that redelivers one of those articles UNCHANGED sees a
          * different hash, calls it a revision, sets `revised_at`, bumps
-         * `revision_count` and — on a feed with resurface on — returns a read
+         * `revision_count`; an edit always keeps the read mark now, since
          * article to unread. Rung 3 also stops matching those rows.
          *
          * So the rule is: never normalise before `contentHash`. Give it the
@@ -278,7 +277,6 @@ async function main() {
           articleId: BigInt(article.id),
           readAt: article.readAt ? new Date(article.readAt) : null,
           savedAt: article.savedAt ? new Date(article.savedAt) : null,
-          wasReadAt: article.wasReadAt ? new Date(article.wasReadAt) : null,
         },
       });
     }
@@ -690,7 +688,6 @@ async function main() {
           folderId: sub.folderId === null ? null : (folderIdFor.get(sub.folderId) ?? null),
           customTitle: sub.customTitle,
           fullTextMode: sub.fullTextMode,
-          resurfaceOnRevision: sub.resurfaceOnRevision,
           // Copied even though no fixture sets it. A clone that omits one
           // column is a clone that silently diverges the day something fills
           // it in, and nothing here would fail to say so.
@@ -715,7 +712,6 @@ async function main() {
           readAt: mark.readAt,
           savedAt: mark.savedAt,
           progress: mark.progress,
-          wasReadAt: mark.wasReadAt,
         },
       });
     }

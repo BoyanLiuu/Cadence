@@ -3,6 +3,7 @@ import { sanitizeHtml } from "@/lib/extract/sanitize";
 import { articles, feeds, folders, subscriptions, ticks } from "@/lib/fixtures";
 import {
   PAGE_SIZE,
+  pageCount,
   type Article,
   type FetchLogEntry,
   type Folder,
@@ -219,11 +220,6 @@ export async function listArticles(
   const items = all.slice((wanted - 1) * PAGE_SIZE, wanted * PAGE_SIZE);
 
   return { items, total: all.length, page: wanted, pages: pageCount(all.length) };
-}
-
-/** At least one page, so an empty list reads "Page 1 of 1" and not "of 0". */
-export function pageCount(total: number): number {
-  return Math.max(1, Math.ceil(total / PAGE_SIZE));
 }
 
 /**

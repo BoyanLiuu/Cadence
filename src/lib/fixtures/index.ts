@@ -45,13 +45,13 @@ const following: (Pick<Subscription, "feedId" | "folderId" | "subscribedAt"> &
   { feedId: 7, folderId: 2, subscribedAt: D("09-02T18:40") },
   { feedId: 8, folderId: 2, subscribedAt: D("09-02T18:44") },
   { feedId: 9, folderId: 3, subscribedAt: D("10-03T19:05") },
-  // The changelog is the one feed that wants an edit to resurface (§6.2), and
-  // the one with full text off, because its feed body is already complete.
+  // The changelog is the one feed with full text off, because its feed body is
+  // already complete. (It was also the one that opted an edit back into
+  // unread, before `resurface_on_revision` was removed.)
   {
     feedId: 10,
     folderId: 3,
     subscribedAt: D("09-28T10:15"),
-    resurfaceOnRevision: true,
     fullTextMode: "off",
   },
   { feedId: 11, folderId: 3, subscribedAt: D("11-11T15:02") },
@@ -62,7 +62,6 @@ export const subscriptions: readonly Subscription[] = following.map((s) => ({
   userId: sampleUser.id,
   customTitle: null,
   fullTextMode: "on_demand",
-  resurfaceOnRevision: false,
   ...s,
 }));
 

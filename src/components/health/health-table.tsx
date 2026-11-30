@@ -216,6 +216,16 @@ function idsHeld(sub: SubscriptionWithUnread): string | null {
   return `${pct}% of ids changed`;
 }
 
+/**
+ * The columns whose figures read right-aligned, named rather than numbered.
+ *
+ * "Checks" was one of them and is gone — the count of polls since 00:00 UTC,
+ * removed on Boyan's call as a number nobody acted on. It is still COMPUTED,
+ * because "Not modified" is `n304 / checks` and a share needs its denominator;
+ * what has gone is the column, not the fact.
+ */
+const RIGHT_ALIGNED = new Set(["Not modified", "New"]);
+
 export function HealthTable({
   subs,
   folders,
@@ -251,25 +261,32 @@ export function HealthTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[70rem] border-collapse text-sm">
+      <table className="w-full min-w-[64rem] border-collapse text-sm">
         <thead>
           <tr className="border-ink text-ink border-b text-left">
             {[
               "Feed",
               "State",
               "Last check",
-              "Checks",
               "Not modified",
               "New",
               "Collapsed",
               "Checked every",
               "Next check",
               "",
-            ].map((head, i) => (
+            ].map((head) => (
               <th
                 key={head || "actions"}
                 scope="col"
-                className={`py-xs pr-md font-medium ${i >= 3 && i <= 5 ? "text-right" : ""}`}
+                /*
+                 * ALIGNED BY NAME, NOT BY POSITION. It was `i >= 3 && i <= 5`,
+                 * which silently aimed at the wrong columns the moment one was
+                 * removed — "Checks" went and the band would have slid onto
+                 * "Collapsed". This project has already shipped that mistake
+                 * once, in the add-feed form, where a `content-start` patch
+                 * landed on the address cell because it matched on position.
+                 */
+                className={`py-xs pr-md font-medium ${RIGHT_ALIGNED.has(head) ? "text-right" : ""}`}
               >
                 {/* The actions column has no heading to give: "Fetch now" is on
                     the button in every row, and a header reading "Actions"
@@ -329,7 +346,6 @@ export function HealthTable({
                     <span className="text-muted text-xs">{state.detail}</span>
                   </span>
                 </td>
-                <td className="py-sm pr-md num text-ink-2 text-right">{feed.today.checks}</td>
                 <td className="py-sm pr-md num text-ink-2 text-right">
                   {ratio(feed.today.n304, feed.today.checks, "None")}
                 </td>

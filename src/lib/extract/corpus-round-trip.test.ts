@@ -99,9 +99,9 @@ describe("the seeded corpus through the real sanitiser", () => {
      * the raw body (`dedupe.ts` passes `item.contentHtml` straight through),
      * and if the seed normalised first the two disagree for the same unchanged
      * article. Nothing fails — instead the first poll calls it a revision, sets
-     * `revised_at`, bumps `revision_count`, and on a feed with resurface on
-     * returns a READ article to unread. §6.2 says an edit must not re-notify;
-     * this manufactures edits that never happened. Rung 3 also stops matching
+     * `revised_at`, bumps `revision_count` and shows a "Revised" badge on an
+     * article nobody edited. §6.2 says an edit must not re-notify; this
+     * manufactures edits that never happened. Rung 3 also stops matching
      * those rows, so a GUID-and-URL change that should collapse inserts a
      * duplicate instead. It affected 15 of 124 articles.
      *

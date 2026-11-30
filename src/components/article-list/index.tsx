@@ -78,11 +78,12 @@ const PAGER_WINDOW = 7;
 /**
  * The page numbers to show, with `null` standing for a gap.
  *
- * EXPORTED, AND NOT YET TESTED — said plainly because the first version of
- * this note implied otherwise. The arithmetic below was checked by running it
- * over the cases that matter (a short list, the current page at either end,
- * the middle); those outputs are recorded here so the next person can see what
- * it is supposed to do, but nothing asserts them:
+ * MODULE-PRIVATE, AND NOT TESTED — said plainly because an earlier version of
+ * this note claimed it was "exported so it can be exercised directly", and
+ * nothing ever imported it. The arithmetic was checked by running it over the
+ * cases that matter (a short list, the current page at either end, the
+ * middle); those outputs are recorded here so the next person can see what it
+ * is supposed to do, but nothing asserts them:
  *
  *   page  1 of  3   1 2 3
  *   page  4 of  7   1 2 3 4 5 6 7
@@ -90,7 +91,7 @@ const PAGER_WINDOW = 7;
  *   page 10 of 20   1 … 8 9 10 11 12 … 20
  *   page 20 of 20   1 … 15 16 17 18 19 20
  */
-export function pagesToShow(page: number, pages: number): (number | null)[] {
+function pagesToShow(page: number, pages: number): (number | null)[] {
   if (pages <= PAGER_WINDOW) return Array.from({ length: pages }, (_, i) => i + 1);
 
   /*

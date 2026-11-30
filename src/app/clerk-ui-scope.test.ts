@@ -71,7 +71,7 @@ function filesUnder(dir: string): string[] {
 /**
  * Source with comments removed.
  *
- * Necessary, not fussy, and the same reason `no-offset.test.ts` gives: the
+ * Necessary, not fussy, and the same reason `offset-only-in-list.test.ts` gives: the
  * prose above mentions both `@clerk/nextjs` and `ClerkProvider` by name while
  * explaining why they are absent. A guard that failed on its own documentation
  * would get the documentation deleted, which is the opposite of the point.

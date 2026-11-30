@@ -1,0 +1,30 @@
+-- Drops the resurface-on-revision feature's two columns.
+--
+-- WHAT IT WAS. `subscriptions.resurface_on_revision` was a per-reader opt-in:
+-- when a publisher edited an article Cadence already had, that reader's copy
+-- went back to unread instead of keeping its read mark. Appendix G question 3's
+-- hedge, meant for changelogs and status pages where the edit IS the news.
+-- `user_articles.was_read_at` existed only to serve it — it remembered when the
+-- reader had read the article before the edit took it back, so the pane could
+-- say "You had read it at …".
+--
+-- WHY IT GOES. Nobody turned it on. Of fourteen subscriptions in the dev
+-- database exactly two had it set: the fixture changelog that exists to
+-- demonstrate the case, and one real feed where it had been pressed by hand and
+-- was wrong for that feed anyway (a typo fix on an old blog post putting it
+-- back in the unread count). A per-feed switch that the product's own default
+-- argues against, with its own UI section, its own server action, its own
+-- ingest step and five test cases, is a lot of surface for a behaviour nobody
+-- chose.
+--
+-- WHAT SURVIVES, and the distinction matters: revision DETECTION. An edit is
+-- still recognised as the same article, still sets `revised_at`, still bumps
+-- `revision_count`, and still shows the "Revised" badge and the redline. §6.2's
+-- rule — an edit is not a re-publication — is now unconditional rather than a
+-- default with an escape hatch.
+--
+-- NOT RECOVERABLE. `was_read_at` is the only loss of data a reader could have
+-- noticed, and it was only ever read to print one sentence about an article
+-- that had been resurfaced; with no resurfacing there is nothing it can say.
+ALTER TABLE "cadence"."subscriptions" DROP COLUMN "resurface_on_revision";
+ALTER TABLE "cadence"."user_articles" DROP COLUMN "was_read_at";

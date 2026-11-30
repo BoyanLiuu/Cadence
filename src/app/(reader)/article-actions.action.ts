@@ -20,8 +20,8 @@ import { getViewer } from "@/lib/server/viewer";
  * the same column would be a second place for those to be true.
  *
  * Both return their new state so the caller can render it without a round trip,
- * and both revalidate — unlike the resurface setting, these DO change what the
- * reader sees: the sidebar's counts, the unread list, the saved shelf.
+ * and both revalidate, because both change what the reader sees: the sidebar's
+ * counts, the unread list, the saved shelf.
  */
 
 export type ArticleActionState = { error: string } | { saved: boolean } | { read: boolean } | null;

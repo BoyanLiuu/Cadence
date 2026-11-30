@@ -17,9 +17,14 @@ import { runPoll } from "./poll";
  * readers.
  *
  * So a revision must produce exactly ONE row, with `revised_at` set,
- * `revision_count` incremented, and **`read_at` untouched**. The hedge is a
- * per-subscription `resurface_on_revision`, off by default, and that is
- * Appendix G question 3 settled — see `revise.ts` for the reasoning.
+ * `revision_count` incremented, and **`read_at` untouched**.
+ *
+ * THERE USED TO BE A HEDGE: a per-subscription `resurface_on_revision`, off by
+ * default, which put an edited article back in unread for feeds that asked for
+ * it (Appendix G question 3). Five cases in this file covered it — who got
+ * resurfaced, who did not, and the `was_read_at` timestamp it left behind. The
+ * feature is gone and so are they; what remains is the rule it hedged, which
+ * is now the only behaviour: an edit keeps the read mark, always.
  */
 
 const describeDb = CAN_WRITE_DB ? describe : describe.skip;
@@ -53,15 +58,15 @@ async function makeFeed(): Promise<FeedTrust> {
   return { id: rows[0].id, guidUnstable: false, cleanPolls: 3, guidTrustOverride: "auto" };
 }
 
-/** A reader subscribed to the feed, with resurfacing on or off. */
-async function makeReader(feedId: bigint, resurface: boolean): Promise<string> {
+/** A reader subscribed to the feed. */
+async function makeReader(feedId: bigint): Promise<string> {
   const id = `rev-user-${unique()}`;
   await prisma.$executeRaw`
     INSERT INTO cadence.users (id, email, name)
     VALUES (${id}, ${`${id}@probe.example`}, 'Revision probe')`;
   await prisma.$executeRaw`
-    INSERT INTO cadence.subscriptions (user_id, feed_id, resurface_on_revision, created_at)
-    VALUES (${id}, ${feedId}, ${resurface}, now())`;
+    INSERT INTO cadence.subscriptions (user_id, feed_id, created_at)
+    VALUES (${id}, ${feedId}, now())`;
   made.users.push(id);
   return id;
 }
@@ -73,8 +78,8 @@ async function markRead(userId: string, articleId: bigint, at: string): Promise<
 }
 
 async function readState(userId: string, articleId: bigint) {
-  const rows = await prisma.$queryRaw<{ read_at: Date | null; was_read_at: Date | null }[]>`
-    SELECT read_at, was_read_at FROM cadence.user_articles
+  const rows = await prisma.$queryRaw<{ read_at: Date | null }[]>`
+    SELECT read_at FROM cadence.user_articles
     WHERE user_id = ${userId} AND article_id = ${articleId}`;
   return rows[0] ?? null;
 }
@@ -102,7 +107,7 @@ describeDb("an edited article", { timeout: 180_000 }, () => {
   it("yields ONE row with revised_at set, the count incremented, and read_at UNTOUCHED", async () => {
     // The plan's acceptance criterion, verbatim.
     const feed = await makeFeed();
-    const userId = await makeReader(feed.id, false);
+    const userId = await makeReader(feed.id);
     const guid = `edited-${unique()}`;
     const url = `https://revision-${unique()}.example/post`;
 
@@ -129,7 +134,6 @@ describeDb("an edited article", { timeout: 180_000 }, () => {
     // THE ASSERTION. An edit is not a re-publication.
     const state = await readState(userId, articleId);
     expect(state?.read_at?.toISOString()).toBe("2026-11-13T08:00:00.000Z");
-    expect(state?.was_read_at).toBeNull();
   });
 
   it("does not count an UNCHANGED re-poll as a revision", async () => {
@@ -149,142 +153,6 @@ describeDb("an edited article", { timeout: 180_000 }, () => {
     const article = await articleState(articleId);
     expect(article.revised_at).toBeNull();
     expect(article.revision_count).toBe(0);
-  });
-
-  it("RESURFACES for a reader who opted in, recording what the read state had been", async () => {
-    /*
-     * The hedge. For changelogs and status pages the edit IS the news, so
-     * `resurface_on_revision` exists — per subscription, because two readers
-     * can want different answers about the same feed.
-     *
-     * `was_read_at` is why this is not simply "clear read_at": the UI can say
-     * "you read this on the 13th, it changed on the 14th" rather than
-     * presenting a previously-read article as though it were new.
-     */
-    const feed = await makeFeed();
-    const userId = await makeReader(feed.id, true);
-    const guid = `resurface-${unique()}`;
-    const url = `https://revision-${unique()}.example/changelog`;
-
-    await runPoll(feed, [item({ guid, url })], TRANSPORT);
-    const articleId = await onlyArticle(feed.id);
-    await markRead(userId, articleId, "2026-11-13T08:00:00.000Z");
-
-    const edited = await runPoll(
-      feed,
-      [item({ guid, url, contentHtml: "<p>Status changed to resolved.</p>" })],
-      TRANSPORT,
-    );
-    expect(edited.resurfaced).toHaveLength(1);
-    expect(edited.resurfaced[0].userId).toBe(userId);
-
-    const state = await readState(userId, articleId);
-    expect(state?.read_at).toBeNull();
-    expect(state?.was_read_at?.toISOString()).toBe("2026-11-13T08:00:00.000Z");
-  });
-
-  it("keeps the ORIGINAL read time across a second revision", async () => {
-    // A second edit before the reader catches up must not overwrite
-    // `was_read_at` with the null `read_at` the first resurface left behind —
-    // that would erase the answer to "when did you read it".
-    const feed = await makeFeed();
-    const userId = await makeReader(feed.id, true);
-    const guid = `twice-${unique()}`;
-    const url = `https://revision-${unique()}.example/twice`;
-
-    await runPoll(feed, [item({ guid, url })], TRANSPORT);
-    const articleId = await onlyArticle(feed.id);
-    await markRead(userId, articleId, "2026-11-13T08:00:00.000Z");
-
-    await runPoll(feed, [item({ guid, url, contentHtml: "<p>Edit one.</p>" })], TRANSPORT);
-    await runPoll(feed, [item({ guid, url, contentHtml: "<p>Edit two.</p>" })], TRANSPORT);
-
-    const state = await readState(userId, articleId);
-    expect(state?.read_at).toBeNull();
-    expect(state?.was_read_at?.toISOString()).toBe("2026-11-13T08:00:00.000Z");
-
-    const article = await articleState(articleId);
-    expect(article.revision_count).toBe(2);
-  });
-
-  it("does NOT resurface a reader who never read it", async () => {
-    // §6.2: a missing `user_articles` row means unread. Writing one here would
-    // defeat the mechanism, and `was_read_at` would claim a read that never
-    // happened.
-    const feed = await makeFeed();
-    const userId = await makeReader(feed.id, true);
-    const guid = `unread-${unique()}`;
-    const url = `https://revision-${unique()}.example/unread`;
-
-    await runPoll(feed, [item({ guid, url })], TRANSPORT);
-    const articleId = await onlyArticle(feed.id);
-
-    const edited = await runPoll(
-      feed,
-      [item({ guid, url, contentHtml: "<p>Edited.</p>" })],
-      TRANSPORT,
-    );
-    expect(edited.resurfaced).toHaveLength(0);
-    expect(await readState(userId, articleId)).toBeNull();
-  });
-
-  it("resurfaces only the readers who OPTED IN, on the same article", async () => {
-    // Per-subscription, not per-feed. Two readers of one feed, one of whom
-    // asked for resurfacing — the other's read must survive untouched.
-    const feed = await makeFeed();
-    const optedIn = await makeReader(feed.id, true);
-    const optedOut = await makeReader(feed.id, false);
-    const guid = `mixed-${unique()}`;
-    const url = `https://revision-${unique()}.example/mixed`;
-
-    await runPoll(feed, [item({ guid, url })], TRANSPORT);
-    const articleId = await onlyArticle(feed.id);
-    await markRead(optedIn, articleId, "2026-11-13T08:00:00.000Z");
-    await markRead(optedOut, articleId, "2026-11-13T09:00:00.000Z");
-
-    const edited = await runPoll(
-      feed,
-      [item({ guid, url, contentHtml: "<p>Edited once.</p>" })],
-      TRANSPORT,
-    );
-
-    expect(edited.resurfaced.map((r) => r.userId)).toEqual([optedIn]);
-    expect((await readState(optedIn, articleId))?.read_at).toBeNull();
-    expect((await readState(optedOut, articleId))?.read_at?.toISOString()).toBe(
-      "2026-11-13T09:00:00.000Z",
-    );
-  });
-
-  it("does NOT resurface via an opted-in subscription to a DIFFERENT feed", async () => {
-    /*
-     * `subscriptions` and `user_articles` share only `user_id`, so an
-     * `UPDATE … FROM subscriptions` without a feed join would resurface every
-     * article a reader has ever read the moment they opt in anywhere.
-     */
-    const carrier = await makeFeed();
-    const other = await makeFeed();
-    const userId = await makeReader(other.id, true);
-    // Subscribed to the carrier too, but WITHOUT resurfacing.
-    await prisma.$executeRaw`
-      INSERT INTO cadence.subscriptions (user_id, feed_id, resurface_on_revision, created_at)
-      VALUES (${userId}, ${carrier.id}, false, now())`;
-
-    const guid = `wrongfeed-${unique()}`;
-    const url = `https://revision-${unique()}.example/wrongfeed`;
-    await runPoll(carrier, [item({ guid, url })], TRANSPORT);
-    const articleId = await onlyArticle(carrier.id);
-    await markRead(userId, articleId, "2026-11-13T08:00:00.000Z");
-
-    const edited = await runPoll(
-      carrier,
-      [item({ guid, url, contentHtml: "<p>Edited.</p>" })],
-      TRANSPORT,
-    );
-
-    expect(edited.resurfaced).toHaveLength(0);
-    expect((await readState(userId, articleId))?.read_at?.toISOString()).toBe(
-      "2026-11-13T08:00:00.000Z",
-    );
   });
 });
 

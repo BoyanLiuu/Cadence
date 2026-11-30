@@ -23,9 +23,9 @@ import { scopedArticleWhere } from "./article-service.db";
  *     convenience on top of one.
  *
  * MARKING UNREAD SETS `read_at` TO NULL RATHER THAN DELETING THE ROW. The row
- * also carries `saved_at` and `was_read_at`, so deleting it to express "unread"
- * would silently unsave the article. Reads test `read_at IS NOT NULL`, so a
- * null is exactly as unread as no row at all.
+ * also carries `saved_at` and `progress`, so deleting it to express "unread"
+ * would silently unsave the article and lose the reader's position. Reads test
+ * `read_at IS NOT NULL`, so a null is exactly as unread as no row at all.
  */
 
 /**
@@ -122,9 +122,6 @@ export async function applyReadState(
      * Prisma's query API has no on-conflict-update for a batch, so this is raw
      * — SCHEMA-QUALIFIED, because `$queryRaw` is passed through verbatim and
      * the connection's `search_path` does not include `cadence`.
-     *
-     * `was_read_at` is left alone. It belongs to the resurfacing rule (§6.2),
-     * which is the only thing that should write it.
      */
     await prisma.$executeRaw`
       INSERT INTO cadence.user_articles (user_id, article_id, read_at)

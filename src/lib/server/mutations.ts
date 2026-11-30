@@ -96,7 +96,6 @@ export type UpdateSubscriptionInput = {
   folderId?: number | null;
   customTitle?: string | null;
   fullTextMode?: FullTextMode;
-  resurfaceOnRevision?: boolean;
   guidTrustOverride?: "auto" | "guid" | "url";
 };
 
@@ -220,7 +219,6 @@ export async function updateSubscription(
     folderId: input?.folderId,
     customTitle: input?.customTitle,
     fullTextMode: input?.fullTextMode,
-    resurfaceOnRevision: input?.resurfaceOnRevision,
   });
 }
 

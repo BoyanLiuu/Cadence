@@ -14,8 +14,14 @@
  * shape the reader already knows.
  */
 
-/** The real table's nine columns, roughly as wide as what they hold. */
-const COLUMNS = ["14rem", "7rem", "8rem", "4rem", "7rem", "4rem", "8rem", "7rem", "8rem"];
+/**
+ * The real table's columns, roughly as wide as what they hold.
+ *
+ * EIGHT, not nine: the "Checks" column was removed. A skeleton with a column
+ * the table does not have is a horizontal scrollbar that appears and then
+ * vanishes, which is the one thing this file's `min-w` exists to prevent.
+ */
+const COLUMNS = ["14rem", "7rem", "8rem", "7rem", "4rem", "8rem", "7rem", "8rem"];
 
 export function FeedHealthSkeleton() {
   return (
@@ -35,7 +41,7 @@ export function FeedHealthSkeleton() {
         <div className="bg-paper-3 h-6 w-56 animate-pulse rounded-[2px]" />
 
         <div className="overflow-x-auto">
-          <div className="grid min-w-[70rem]">
+          <div className="grid min-w-[64rem]">
             {/* The header row, on the table's heavy rule. */}
             <div className="border-ink py-xs gap-md flex border-b">
               {COLUMNS.map((width, i) => (
@@ -70,24 +76,12 @@ export function FeedHealthSkeleton() {
         </div>
       </section>
 
-      {/* The tick timeline, and the glossary rail beside it at `lg`. */}
-      <section
-        className="gap-lg grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start"
-        aria-hidden="true"
-      >
-        <div className="gap-md grid min-w-0">
-          <div className="bg-paper-3 h-6 w-72 animate-pulse rounded-[2px]" />
-          <div className="border-rule bg-paper-hi h-40 animate-pulse border" />
-        </div>
-        <div className="gap-md grid">
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="gap-2xs border-rule pb-md grid border-b">
-              <div className="bg-paper-3 h-5 w-32 animate-pulse rounded-[2px]" />
-              <div className="bg-paper-3 h-4 w-full animate-pulse rounded-[2px]" />
-              <div className="bg-paper-3 h-4 w-[72%] animate-pulse rounded-[2px]" />
-            </div>
-          ))}
-        </div>
+      {/* The tick timeline. The glossary rail that used to sit beside it is
+          gone, so this is one column — a placeholder for something that will
+          not arrive is worse than none. */}
+      <section className="gap-md grid min-w-0" aria-hidden="true">
+        <div className="bg-paper-3 h-6 w-72 animate-pulse rounded-[2px]" />
+        <div className="border-rule bg-paper-hi h-40 animate-pulse border" />
       </section>
     </main>
   );

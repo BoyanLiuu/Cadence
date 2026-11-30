@@ -61,7 +61,7 @@ import type { Folder } from "@/lib/types";
  * unparseable to `null`, and this string is spelled out so the mapping is
  * visible from both ends rather than hiding in a falsy check.
  */
-export const NO_FOLDER = "none";
+const NO_FOLDER = "none";
 
 /** The sentinel that reveals the name field. Never sent as a `folderId`. */
 const NEW_FOLDER = "new";

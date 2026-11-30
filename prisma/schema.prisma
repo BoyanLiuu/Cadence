@@ -182,9 +182,6 @@ model Subscription {
   /// What this reader calls it. Per-reader, so it cannot live on the feed.
   customTitle String? @map("custom_title")
   fullTextMode FullTextMode @default(on_demand) @map("full_text_mode")
-  /// Off by default. A publisher fixing a typo must not re-notify everyone;
-  /// changelogs and status pages are the exception (§6.2).
-  resurfaceOnRevision Boolean @default(false) @map("resurface_on_revision")
   filterRules Json? @map("filter_rules")
   createdAt   DateTime @default(now()) @map("created_at")
 
@@ -388,7 +385,6 @@ model UserArticle {
   savedAt   DateTime? @map("saved_at")
   progress  Int?      @db.SmallInt
   /// What the read state had been, where a feed opts into resurfacing.
-  wasReadAt DateTime? @map("was_read_at")
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)

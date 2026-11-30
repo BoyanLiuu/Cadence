@@ -352,10 +352,12 @@ export async function applyMergePlan(plan: MergePlan): Promise<MergeApplied> {
        * which is the one thing a merge may never do. The planner's union stays
        * as the preview; the executor unions what is actually there.
        *
-       * It also carries every column automatically. `was_read_at` was missing
-       * when this was built from the plan, because `MergePlanGroup.userState`
-       * has no such field — so M8's resurface state was silently dropped with
-       * the losers.
+       * It also carries every column automatically, which is what the version
+       * built from the plan did not: `MergePlanGroup.userState` had no
+       * `was_read_at` field, so that column was silently dropped with the
+       * losers. (The column itself is gone now, removed with the
+       * resurface-on-revision feature it served — but the lesson is why this
+       * reads the table rather than the plan.)
        *
        * `min()` IGNORES NULLS, which is exactly the semantics wanted: the
        * earliest non-null timestamp wins and a null never erases a real one.
@@ -370,17 +372,16 @@ export async function applyMergePlan(plan: MergePlan): Promise<MergeApplied> {
        */
       await tx.$executeRaw`
         INSERT INTO cadence.user_articles
-          (user_id, article_id, read_at, saved_at, progress, was_read_at)
+          (user_id, article_id, read_at, saved_at, progress)
         SELECT user_id, ${keepId},
-               min(read_at), min(saved_at), max(progress), min(was_read_at)
+               min(read_at), min(saved_at), max(progress)
         FROM cadence.user_articles
         WHERE article_id = ANY(${dropIds}::bigint[])
         GROUP BY user_id
         ON CONFLICT (user_id, article_id) DO UPDATE SET
           read_at     = LEAST(cadence.user_articles.read_at,     EXCLUDED.read_at),
           saved_at    = LEAST(cadence.user_articles.saved_at,    EXCLUDED.saved_at),
-          progress    = GREATEST(cadence.user_articles.progress, EXCLUDED.progress),
-          was_read_at = LEAST(cadence.user_articles.was_read_at, EXCLUDED.was_read_at)
+          progress    = GREATEST(cadence.user_articles.progress, EXCLUDED.progress)
       `;
 
       // ---- STEP 3: the remaining children.

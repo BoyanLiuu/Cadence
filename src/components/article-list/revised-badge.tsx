@@ -25,25 +25,15 @@ const CHIP =
  * for every revision until M8, because it had been inferred by comparing a
  * `TIMESTAMP(3)` column to microsecond `now()`.
  *
- * A RESURFACED article says so, because the reader is being shown something
- * they already read and the row would otherwise look like a new arrival. Only
- * the feeds that opted into `resurface_on_revision` ever produce this
- * (Appendix G question 3), so the extra word is rare and earns its space.
+ * ONE LABEL, because there is only one state left. It used to say "Revised,
+ * back in unread" for an article a feed had opted to resurface — a
+ * per-subscription `resurface_on_revision`, removed with the rest of that
+ * feature. An edit now always keeps the read mark, so "Revised" is the whole
+ * fact and `was_read_at` has nothing left to remember.
  */
-export function RevisedBadge({
-  article,
-}: {
-  article: Pick<Article, "revisedAt" | "wasReadAt" | "readAt">;
-}) {
+export function RevisedBadge({ article }: { article: Pick<Article, "revisedAt"> }) {
   if (!article.revisedAt) return null;
-  /*
-   * Resurfaced means BOTH: there is a read to remember (`wasReadAt`) and the
-   * article is unread again (`readAt === null`). Testing `wasReadAt` alone
-   * would keep the longer label forever, including after the reader reads it a
-   * second time — at which point "back in unread" is simply false.
-   */
-  const resurfaced = article.wasReadAt !== undefined && article.readAt === null;
-  return <span className={CHIP}>{resurfaced ? "Revised, back in unread" : "Revised"}</span>;
+  return <span className={CHIP}>Revised</span>;
 }
 
 /**

@@ -81,60 +81,28 @@ async function FeedHealth({ viewer }: { viewer: Awaited<ReturnType<typeof requir
         <HealthTable subs={subs} folders={folders} />
       </section>
 
-      <section className="gap-lg grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <div className="gap-md grid min-w-0">
-          <h2>The last six ticks that fetched</h2>
-          <TickTimeline ticks={ticks} feedTitleOf={feedTitleOf} />
-        </div>
-
-        <aside className="gap-md grid">
-          {[
-            {
-              title: "A tick",
-              body:
-                "One run of the poll route. Vercel's cron starts one a day — its plan allows no " +
-                "more — and Fetch now starts one for a single feed. A tick claims whatever is " +
-                "due and stops claiming at 240 seconds, so a long queue finishes on the next one.",
-            },
-            {
-              title: "Checked every",
-              body:
-                "How often this feed is actually read, which is the daily tick for every feed " +
-                "here. Cadence works out a rhythm from how often each one posts, and cannot " +
-                "read anything more often than a tick runs.",
-            },
-            {
-              title: "Not modified",
-              body:
-                "The share of checks answered 304: nothing new, and nothing transferred. High " +
-                "is good — it means we asked politely and the publisher paid almost nothing " +
-                "to answer.",
-            },
-            {
-              title: "Collapsed",
-              body: "Of the items read, the share that matched an article already here by its address or its text.",
-            },
-            {
-              title: "ids held · N% of ids changed",
-              body:
-                "Under Collapsed: whether this feed's own article ids stayed put. A feed can " +
-                "collapse by address for two very different reasons — because it is new and not " +
-                "yet trusted on its ids, or because it changes them on every build. Only the " +
-                "second is the publisher's doing, and only this line tells them apart. Blank " +
-                "when too few items arrived to judge.",
-            },
-          ].map((item) => (
-            <div key={item.title} className="gap-2xs border-rule pb-md grid border-b">
-              <h3 className="text-ink">{item.title}</h3>
-              <p className="text-ink-2 text-sm">{item.body}</p>
-            </div>
-          ))}
-          <p className="border-rule bg-paper-hi text-ink-2 px-sm py-xs border text-xs leading-[1.45]">
-            These figures are read from <code className="text-xs">fetch_log</code>, one row per
-            check. They cover the current UTC day, so a feed checked only before midnight shows
-            none.
-          </p>
-        </aside>
+      {/*
+       * ONE COLUMN NOW. This was a two-column grid with a glossary rail
+       * beside the timeline — definitions of "a tick", "Checked every", "Not
+       * modified", "Collapsed" and the ids-held line, plus a note about
+       * `fetch_log`.
+       *
+       * Removed on Boyan's call, and the reasoning is worth keeping: a
+       * glossary is what a screen needs when its columns do not explain
+       * themselves, and five paragraphs of prose beside a table of twelve
+       * numbers is a lot of reading to do before the table means anything. The
+       * figures it described are still there; what has gone is the wall of
+       * text asserting that they matter.
+       *
+       * WHAT THAT COSTS, stated rather than discovered later: "Collapsed · ids
+       * held" is the one column nobody can guess, and Appendix E asks this
+       * screen to let a reader VERIFY the deduplication rather than trust it.
+       * If that column stops being legible, the answer is a better column —
+       * not the rail coming back.
+       */}
+      <section className="gap-md grid min-w-0">
+        <h2>The last six ticks that fetched</h2>
+        <TickTimeline ticks={ticks} feedTitleOf={feedTitleOf} />
       </section>
     </main>
   );

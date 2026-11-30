@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { RevisionOverride } from "@/components/health/revision-override";
+import { FeedMatching } from "@/components/health/feed-matching";
 import { AppBar } from "@/components/app-bar";
 import { getFeedHealth, listSubscriptions } from "@/lib/server/article-service";
 import { requireViewer } from "@/lib/server/viewer";
@@ -97,7 +97,7 @@ export default async function FeedChecksPage({ params }: { params: Promise<{ id:
           </div>
         )}
 
-        <RevisionOverride sub={sub} />
+        <FeedMatching feed={sub.feed} />
 
         <section className="gap-md grid">
           <h2>Its checks</h2>

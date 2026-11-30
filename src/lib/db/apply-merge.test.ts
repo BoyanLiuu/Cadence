@@ -73,16 +73,15 @@ async function makeArticle(feedId: bigint, url: string, title: string): Promise<
 async function setState(
   userId: string,
   articleId: bigint,
-  state: { readAt?: string; savedAt?: string; progress?: number; wasReadAt?: string },
+  state: { readAt?: string; savedAt?: string; progress?: number },
 ): Promise<void> {
   await prisma.$executeRaw`
     INSERT INTO cadence.user_articles
-      (user_id, article_id, read_at, saved_at, progress, was_read_at)
+      (user_id, article_id, read_at, saved_at, progress)
     VALUES (${userId}, ${articleId},
             ${state.readAt ? new Date(state.readAt) : null},
             ${state.savedAt ? new Date(state.savedAt) : null},
-            ${state.progress ?? null},
-            ${state.wasReadAt ? new Date(state.wasReadAt) : null})`;
+            ${state.progress ?? null})`;
 }
 
 /**
@@ -136,26 +135,6 @@ describeDb("applying a merge plan", { timeout: 120_000 }, () => {
     // two losers joins twice and takes one unpredictably — so this was 20 or
     // 80 depending on the plan the planner chose.
     expect(rows[0].progress).toBe(80);
-  });
-
-  it("carries was_read_at, which the losers take with them when deleted", async () => {
-    // M8's resurface state. It was dropped entirely, because the union was
-    // built from `MergePlanGroup.userState` — a type with no such field — so
-    // the column was never written and the only rows holding it were deleted.
-    const feedId = await makeFeed();
-    const userId = await makeUser();
-    made.push({ feedId, userId });
-
-    const keep = await makeArticle(feedId, "https://m.example/b", "B");
-    const drop = await makeArticle(feedId, "https://m.example/b?si=1", "B");
-    await setState(userId, drop, { wasReadAt: "2026-02-02T00:00:00.000Z" });
-
-    await applyMergePlan(planFor(keep, [drop], "https://m.example/b"));
-
-    const rows = await prisma.$queryRaw<{ was_read_at: Date | null }[]>`
-      SELECT was_read_at FROM cadence.user_articles
-      WHERE user_id = ${userId} AND article_id = ${keep}`;
-    expect(rows[0]?.was_read_at?.toISOString()).toBe("2026-02-02T00:00:00.000Z");
   });
 
   it("leaves every loser address resolving to the winner", async () => {

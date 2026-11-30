@@ -10,6 +10,7 @@ import {
 } from "@/lib/db/map";
 import {
   PAGE_SIZE,
+  pageCount,
   type Article,
   type FetchLogEntry,
   type Folder,
@@ -37,8 +38,11 @@ import { assertCan, requireUser } from "./viewer";
  *    is enabled with no policies as defence in depth, but the role Prisma
  *    connects as owns the tables and bypasses it — so RLS is the backstop and
  *    these filters are the authorization model (§3).
- *  - NEVER `OFFSET`. Keyset only, ordered on `(published_at, id)`.
- *    `no-offset.test.ts` fails the build if the word appears in this directory.
+ *  - `OFFSET` IN EXACTLY ONE QUERY. It used to be "never, keyset only" — §3's
+ *    rule, reversed at M15 to build numbered pages, which cannot be done on a
+ *    cursor. `listArticles` skips by whole pages and nothing else here skips at
+ *    all; `offset-only-in-list.test.ts` fails the build if a second query
+ *    learns to, and `types.ts` holds the decision and what it costs.
  */
 
 /** This reader's subscribed feed ids. */
@@ -554,11 +558,6 @@ export async function listArticles(
   const items = rows.map((r) => toArticle(r, r.userArticles[0] ?? null, r.arrivals));
 
   return { items, total, page: wanted, pages: pageCount(total) };
-}
-
-/** At least one page, so an empty list reads "Page 1 of 1" and not "of 0". */
-export function pageCount(total: number): number {
-  return Math.max(1, Math.ceil(total / PAGE_SIZE));
 }
 
 /**
