@@ -45,9 +45,22 @@ export function ScrollOpenIntoView({ articleId }: { articleId: number | null }) 
      * on screen, but "close to" still produces a pixel or two of movement in
      * some browsers — and the common case is a click on a row the reader is
      * looking at.
+     *
+     * MEASURED AGAINST THE LIST, NOT THE WINDOW. The list is its own scroll
+     * container now, and it is SHORTER than the viewport — the app bar takes
+     * 57px off the top. Compared against `window.innerHeight`, a row in that
+     * bottom strip counted as visible while being clipped out of sight, so the
+     * scroll that should have brought it into view was skipped. The scrolling
+     * box is the thing to ask.
      */
+    const scroller = row.closest("[data-article-scroller]");
+    const bounds =
+      scroller instanceof HTMLElement
+        ? scroller.getBoundingClientRect()
+        : { top: 0, bottom: window.innerHeight };
+
     const box = row.getBoundingClientRect();
-    const fullyVisible = box.top >= 0 && box.bottom <= window.innerHeight;
+    const fullyVisible = box.top >= bounds.top && box.bottom <= bounds.bottom;
     if (fullyVisible) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

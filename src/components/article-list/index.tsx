@@ -351,7 +351,7 @@ function Empty({
             {state.lastGood ? ` The last good check was ${day(state.lastGood)}.` : ""}
           </p>
           <Button asChild variant="outline">
-            <Link href="/settings/feeds">See its checks</Link>
+            <Link href="/feeds">See its checks</Link>
           </Button>
         </div>
       );
@@ -437,7 +437,28 @@ export function ArticleList({
   return (
     <section
       aria-label="Articles"
-      className="border-rule flex min-h-[calc(100dvh-var(--bar-height))] min-w-0 flex-col border-r"
+      /*
+       * ITS OWN SCROLL CONTAINER, so all three panes scroll independently.
+       *
+       * It was `min-h`, which let the list grow the DOCUMENT: fifty rows made
+       * the whole page tall, so scrolling the list also scrolled the sidebar
+       * and the reading pane out of view, and `sticky` on the other two was
+       * doing the work of pretending otherwise.
+       *
+       * `h-full` with `overflow-y-auto` pins it to the pane instead. `full` is
+       * the GRID ROW, which the shell sizes to whatever the app bar leaves —
+       * not `100dvh` minus a guess at the bar's height, which is what every
+       * pane used to do and what put a 1px scrollbar on the document.
+       */
+      className="border-rule flex h-full min-w-0 flex-col overflow-y-auto border-r"
+      /*
+       * NAMED SO THE SCROLL HELPER CAN FIND IT. `ScrollOpenIntoView` has to
+       * judge "is this row already visible" against the box that actually
+       * scrolls, not the window — this element is 57px shorter than the
+       * viewport, and measuring against the window counted clipped rows as
+       * visible.
+       */
+      data-article-scroller=""
     >
       <div className="gap-2xs px-lg pt-lg pb-md grid">
         <h1 className="text-3xl">{title}</h1>

@@ -4,12 +4,12 @@ import { AppBar } from "@/components/app-bar";
 import { FeedHealthSkeleton } from "./skeleton";
 import { HealthTable } from "@/components/health/health-table";
 import { TickTimeline } from "@/components/health/tick-timeline";
-import { feedsNeedingAttention } from "@/components/sidebar";
+import { feedsNeedingAttention } from "@/components/sidebar/attention";
 import { listFolders, listSubscriptions, listTicks } from "@/lib/server/article-service";
 import { requireViewer } from "@/lib/server/viewer";
 
 /*
- * `GET /settings/feeds` — the health table and the tick timeline.
+ * `GET /feeds` — the health table and the tick timeline.
  *
  * The evidence screen (§6.2): `fetch_log` is the only proof the ladder works,
  * and this is where it is read. The glossary in the right rail is part of that

@@ -314,10 +314,7 @@ export function HealthTable({
             return (
               <tr key={sub.feedId} className="border-rule border-b align-top">
                 <td className="py-sm pr-md">
-                  <Link
-                    href={`/settings/feeds/${sub.feedId}`}
-                    className="gap-3xs grid no-underline"
-                  >
+                  <Link href={`/feeds/${sub.feedId}`} className="gap-3xs grid no-underline">
                     <span className="font-display text-ink text-lg">
                       {sub.customTitle ?? feed.title}
                     </span>

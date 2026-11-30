@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 
 import { strictId } from "@/lib/view-params";
 
-import { ReaderView, type ReaderSearchParams } from "../../reader-view";
+import { ReaderView, type ReaderSearchParams } from "../../../reader-view";
 
 /** `GET /feed/:id` — the same shell scoped to one feed (§3). */
 export default async function FeedPage({

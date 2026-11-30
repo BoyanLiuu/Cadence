@@ -1,4 +1,4 @@
-import { ReaderView, type ReaderSearchParams } from "../reader-view";
+import { ReaderView, type ReaderSearchParams } from "../../reader-view";
 
 /**
  * `GET /reader` — the three-pane reader, scoped to every subscribed feed (§3).

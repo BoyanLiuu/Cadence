@@ -119,7 +119,7 @@ export async function subscribeToFeed(
 
   // The sidebar, the feeds list and the reader all derive from these rows.
   revalidateQuietly("/reader", "layout");
-  revalidateQuietly("/settings/feeds");
+  revalidateQuietly("/feeds");
 
   /*
    * REDIRECTS TO THE FEED'S OWN PAGE.
@@ -129,5 +129,5 @@ export async function subscribeToFeed(
    * exactly that, which is the one honest thing to show someone who has just
    * pressed Subscribe.
    */
-  redirect(`/settings/feeds/${feedId}`);
+  redirect(`/feeds/${feedId}`);
 }

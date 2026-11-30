@@ -240,6 +240,10 @@ export function sanitizeHtml(html: string, options: SanitizeOptions): string {
  * worst a bug here can do is produce a broken link.
  */
 function rewriteUrls(root: Element, { baseUrl, rewriteImage, selfUrl }: SanitizeOptions): string {
+  // BEFORE the anchor loop, which is what lets it see a bare `#fragment`
+  // href — three lines further down every href is absolute.
+  dropHeadingPermalinks(root, baseUrl);
+
   for (const anchor of root.querySelectorAll("a[href]")) {
     const absolute = absoluteHttpUrl(anchor.getAttribute("href") ?? "", baseUrl);
     if (absolute === null) {
@@ -286,6 +290,90 @@ function rewriteUrls(root: Element, { baseUrl, rewriteImage, selfUrl }: Sanitize
   if (selfUrl !== undefined) dropTrailingSelfLink(root, selfUrl);
 
   return root.innerHTML;
+}
+
+/**
+ * Removes the "link to this heading" anchor that sits inside a heading.
+ *
+ * THE BUG THIS FIXES IS CAUSED BY OUR OWN ALLOWLIST. A permalink widget is
+ * hidden on the publisher's page by a class — `sr-only`, a zero-size clip, an
+ * `::after` glyph — and §6.5 keeps neither `class` nor `style`. So the text
+ * that was there only for screen readers becomes ordinary prose, and every
+ * heading in the pane reads
+ *
+ *   "Link to this headingInteractive file explorer"
+ *
+ * Measured on a stored joshwcomeau.com body: 14 of 14 headings, every one
+ * `<h2><a href="…/#interactive-file-explorer-1">Link to this heading</a>…`.
+ * The same shape ships with Docusaurus, Astro Starlight, VitePress,
+ * rehype-autolink-headings and GitHub's own markdown — the anchor text varies
+ * ("#", "¶", "Permalink", "Link to this section") and the structure does not.
+ *
+ * WHAT COUNTS AS ONE: an `<a>` inside `h1`–`h6` whose address is THIS page
+ * plus a fragment. Both halves matter.
+ *
+ *   The fragment requirement keeps a heading that links somewhere real. A
+ *   newsletter whose section headings link to the pieces they introduce is
+ *   prose, and deleting its links loses the reader a destination.
+ *
+ *   The same-page requirement is what makes "it is chrome" true rather than a
+ *   guess: a link from a heading back to the heading it is in cannot be
+ *   anything else. Readability absolutises hrefs before we see them, so the
+ *   comparison has to allow for both the bare `#frag` and the full address.
+ *
+ * NEVER EMPTIES A HEADING. A publisher who wraps the whole heading text in its
+ * own permalink exists (it is how `rehype-autolink-headings` behaves with
+ * `behavior: "wrap"`), and there the anchor IS the heading. The link is left
+ * alone in that case: a heading that is also a link is worth less than a
+ * heading that is gone. The same rule `dropTrailingSelfLink` follows.
+ */
+function dropHeadingPermalinks(root: Element, baseUrl: string): void {
+  // The page's own address with any fragment removed, so `…/x#a` and `…/x`
+  // compare equal. Null when `baseUrl` is not a URL, which disables the
+  // absolute half of the test and leaves the `#frag` half working.
+  let selfHref: string | null = null;
+  try {
+    const url = new URL(baseUrl);
+    url.hash = "";
+    selfHref = url.href;
+  } catch {
+    selfHref = null;
+  }
+
+  for (const anchor of root.querySelectorAll(
+    "h1 a[href], h2 a[href], h3 a[href], h4 a[href], h5 a[href], h6 a[href]",
+  )) {
+    const href = anchor.getAttribute("href") ?? "";
+
+    let pointsHere = href.startsWith("#") && href.length > 1;
+    if (!pointsHere && selfHref !== null) {
+      const absolute = absoluteHttpUrl(href, baseUrl);
+      if (absolute !== null) {
+        try {
+          const url = new URL(absolute);
+          const fragment = url.hash;
+          url.hash = "";
+          pointsHere = fragment.length > 1 && url.href === selfHref;
+        } catch {
+          pointsHere = false;
+        }
+      }
+    }
+    if (!pointsHere) continue;
+
+    /*
+     * The heading's text WITHOUT this anchor. Taken from the closest heading
+     * rather than `parentElement`, because the anchor is often nested a level
+     * deeper (inside a `<span>` the allowlist kept).
+     */
+    const heading = anchor.closest("h1, h2, h3, h4, h5, h6");
+    if (heading === null) continue;
+    const anchorText = (anchor.textContent ?? "").trim();
+    const headingText = (heading.textContent ?? "").trim();
+    if (headingText === anchorText) continue; // The anchor IS the heading.
+
+    anchor.remove();
+  }
 }
 
 /**

@@ -1,9 +1,14 @@
+"use client";
+
 import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 
 import type { Folder, SubscriptionWithUnread } from "@/lib/types";
 import { READER_PATH } from "@/lib/routes";
-import { pathWith, type ReaderParams } from "@/lib/view-params";
+import { pathWith, strictId, type ReaderParams } from "@/lib/view-params";
+
+import { feedsNeedingAttention, troubleOf } from "./attention";
 
 /*
  * The sidebar: folders, feeds, derived counts, and the inline warning for a
@@ -19,37 +24,6 @@ import { pathWith, type ReaderParams } from "@/lib/view-params";
  * surfaced to the reader with its error history, because retrying forever in
  * silence is how a reader accumulates invisible rot.
  */
-
-/** The copy for a feed that is not simply working, or null if it is. */
-function troubleOf(sub: SubscriptionWithUnread): string | null {
-  const { feed } = sub;
-  const day = (iso: string | null | undefined) =>
-    iso
-      ? new Date(iso).toLocaleDateString("en-GB", {
-          day: "numeric",
-          month: "short",
-          timeZone: "UTC",
-        })
-      : "";
-
-  switch (feed.status) {
-    case "not_a_feed":
-      return `Not a feed since ${day(feed.notFeedAt ?? feed.lastError?.at)}`;
-    case "dead": {
-      const code =
-        typeof feed.lastError?.code === "number" ? `all ${feed.lastError.code}s` : "no answer";
-      return `Stopped ${day(feed.deadAt)}, ${code}`;
-    }
-    case "backoff":
-      return `Retrying, ${feed.consecutiveFailures} failures`;
-    default:
-      return null;
-  }
-}
-
-export function feedsNeedingAttention(subs: SubscriptionWithUnread[]): SubscriptionWithUnread[] {
-  return subs.filter((s) => troubleOf(s) !== null);
-}
 
 function FeedRow({
   sub,
@@ -84,21 +58,68 @@ function FeedRow({
   );
 }
 
-export function Sidebar({
-  folders,
-  subs,
-  currentFeedId,
-  currentFolderId,
-  scope,
-  params,
-}: {
-  folders: Folder[];
-  subs: SubscriptionWithUnread[];
-  currentFeedId?: number;
-  currentFolderId?: number;
-  scope: "unread" | "all" | "saved";
-  params: ReaderParams;
-}) {
+export function Sidebar({ folders, subs }: { folders: Folder[]; subs: SubscriptionWithUnread[] }) {
+  /*
+   * WHERE THE READER IS, READ FROM THE URL RATHER THAN PASSED IN — which is
+   * the whole reason this is a client component now.
+   *
+   * It used to take `currentFeedId`, `currentFolderId`, `scope` and `params`
+   * from `ReaderView`, which meant it could only live inside a page. That put
+   * it below the route segment, so clicking a feed — `/reader` to
+   * `/feed/1658`, a ROUTE change — threw the sidebar away and rebuilt it, and
+   * rebuilding it costs `listSubscriptions`: measured at 956 ms for two rows
+   * and 992 ms for thirteen, so it is round trips, not work. Every feed click
+   * spent a second redrawing a column that had not changed.
+   *
+   * Lifted into `(panes)/layout.tsx` it is a shared segment, which the router
+   * preserves across those navigations. A layout cannot be given
+   * `searchParams`, though, by design — so the four props became these two
+   * hooks. `useSearchParams` re-renders on a query change without remounting,
+   * which is exactly the difference being bought: the highlight follows the
+   * URL and the query does not run again.
+   */
+  const pathname = usePathname();
+  const search = useSearchParams();
+
+  // `/feed/1658` -> 1658. Strict, so `/feed/12abc` highlights nothing rather
+  // than feed 12 — the same rule the route itself 404s on.
+  const feedMatch = /^\/feed\/([^/]+)$/.exec(pathname);
+  const currentFeedId = feedMatch === null ? undefined : (strictId(feedMatch[1]) ?? undefined);
+
+  /*
+   * An unvalidated id, unlike the prop it replaces, and harmless: the
+   * highlight is a comparison against folders this reader actually has, so
+   * `?folder=9999` matches nothing. The page still 404s it.
+   */
+  const currentFolderId = strictId(search.get("folder") ?? undefined) ?? undefined;
+
+  // The same derivation `ReaderView` did: anything but `all` is the unread
+  // scope, because that is the default the label promises.
+  const scope: "unread" | "all" = search.get("scope") === "all" ? "all" : "unread";
+
+  /*
+   * Only `scope` and `q` are read by `pathWith`, and only `folder` by the
+   * highlight — so this is the whole of `ReaderParams` the sidebar needs. The
+   * page number and the open article are deliberately absent: both belong to
+   * the list being navigated away from.
+   */
+  const rawQuery = search.get("q")?.trim() ?? "";
+  const params: ReaderParams = {
+    scope: search.get("scope") ?? undefined,
+    /*
+     * TRIMMED, AND EMPTY MEANS ABSENT — matching `normaliseParams`, which is
+     * the server's reading of the same URL.
+     *
+     * Passing the raw value through reintroduced a bug that file exists to
+     * prevent: `?q=%20%20` is a search for nothing, and carried verbatim it
+     * put `q=++` into every link in the sidebar, where it then rode along
+     * through the whole session. Two readings of one URL is the shape of that
+     * bug, so this one is the other one.
+     */
+    q: rawQuery === "" ? undefined : rawQuery,
+    folder: search.get("folder") ?? undefined,
+  };
+
   const totalUnread = subs.reduce((n, s) => n + s.unread, 0);
   const attention = feedsNeedingAttention(subs);
 
@@ -109,7 +130,7 @@ export function Sidebar({
   return (
     <nav
       aria-label="Feeds"
-      className="px-sm pt-md border-rule bg-paper-2 sticky top-[var(--bar-height)] hidden h-[calc(100dvh-var(--bar-height))] overflow-y-auto border-r md:block"
+      className="px-sm pt-md border-rule bg-paper-2 hidden h-full overflow-y-auto border-r md:block"
     >
       <div className="gap-md grid">
         <Link
@@ -193,7 +214,7 @@ export function Sidebar({
        */}
       {attention.length > 0 && (
         <div className="gap-xs mt-xl -mx-sm px-lg pt-md border-rule bg-paper-2 sticky bottom-0 grid justify-items-start border-t pb-[calc(var(--spacing-2xl)+var(--spacing-md))] text-sm">
-          <Link href="/settings/feeds" className="text-ink-2 hover:text-ink">
+          <Link href="/feeds" className="text-ink-2 hover:text-ink">
             {attention.length} {attention.length === 1 ? "feed needs" : "feeds need"} attention
           </Link>
         </div>

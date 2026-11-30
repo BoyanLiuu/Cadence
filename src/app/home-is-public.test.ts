@@ -146,7 +146,7 @@ describe("the home page reads nothing", () => {
      * does have local imports, and the home page's empty closure is then a
      * real result rather than a broken walk.
      */
-    const reader = importClosure(join(SRC, "app/(reader)/reader/page.tsx"));
+    const reader = importClosure(join(SRC, "app/(reader)/(panes)/reader/page.tsx"));
     const reached = [...reader.files.keys()].map(rel);
 
     expect(reached.length, "the walker followed no local import at all").toBeGreaterThan(3);
@@ -192,7 +192,7 @@ describe("the home page reads nothing", () => {
      * wrong reason — so the nearest page that legitimately reads is run
      * through the same code and must come back dirty.
      */
-    const reader = importClosure(join(__dirname, "(reader)", "reader", "page.tsx"));
+    const reader = importClosure(join(__dirname, "(reader)", "(panes)", "reader", "page.tsx"));
     const reached = [...reader.files.keys()].filter((file) =>
       DATA_MODULES.some((dir) => file.startsWith(`${dir}/`)),
     );

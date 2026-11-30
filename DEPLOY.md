@@ -104,7 +104,7 @@ limit 20;
 ```
 
 The health screen's tick timeline is the same evidence in the UI, and
-`/settings/feeds` shows it per feed. A tick that never ran leaves nothing
+`/feeds` shows it per feed. A tick that never ran leaves nothing
 behind in any of the three, which is exactly why it has to be looked for.
 
 **3 · Check the public page anonymously**, which catches a middleware matcher

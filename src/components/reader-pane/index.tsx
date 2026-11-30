@@ -3,9 +3,11 @@ import { ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import { needsExtraction } from "@/lib/extract/readability";
+import { signPageUrl } from "@/lib/extract/page-proxy";
 
 import { ArticleActions } from "./article-actions";
 import { FullText } from "./full-text";
+import { OriginalView } from "./original-view";
 import { readingMinutes, stamp } from "./format";
 import { NORM_VERSION } from "@/lib/ingest/canonical-url";
 import { joinSetAside, redlineUrl } from "@/lib/ingest/url-redline";
@@ -198,98 +200,140 @@ export function ReaderPane({
   }
 
   return (
-    <article className="px-2xl pt-xl pb-3xl sticky top-[var(--bar-height)] hidden h-[calc(100dvh-var(--bar-height))] min-w-0 overflow-y-auto lg:block">
-      <div className="gap-md grid max-w-[44rem]">
-        <p className="text-sm font-medium">{articleFeedTitle(article)}</p>
-        <h1 className="text-5xl leading-[1.02]">{article.title}</h1>
+    <article className="px-2xl pt-xl pb-3xl hidden h-full min-w-0 overflow-y-auto lg:block">
+      {/*
+       * THE 44rem READING MEASURE MOVED INWARD, off this wrapper and onto the
+       * things that want it. The publisher's own page in "Original" is a whole
+       * page, not a column of prose — capped at 44rem it rendered as a narrow
+       * strip with their layout squeezed inside it. The header and the footer
+       * below still take the measure, because those are Cadence's text.
+       */}
+      <div className="gap-md grid">
+        <div className="gap-md grid max-w-[44rem]">
+          <p className="text-sm font-medium">{articleFeedTitle(article)}</p>
+          <h1 className="text-5xl leading-[1.02]">{article.title}</h1>
 
-        <p className="gap-2xs gap-x-md text-ink-2 num flex flex-wrap text-sm">
-          <span>
-            {article.author ? `By ${article.author}, ` : ""}published {stamp(article.publishedAt)}
-          </span>
-          <span className="text-muted">{readingMinutes(article.words)} min read</span>
-        </p>
+          <p className="gap-2xs gap-x-md text-ink-2 num flex flex-wrap text-sm">
+            <span>
+              {article.author ? `By ${article.author}, ` : ""}published {stamp(article.publishedAt)}
+            </span>
+            <span className="text-muted">{readingMinutes(article.words)} min read</span>
+          </p>
 
-        <div className="gap-xs pb-md border-rule flex flex-wrap border-b">
-          {/*
-           * KEYED ON THE ARTICLE, so switching articles remounts this and
-           * drops both the error message and any optimistic guess. Without it
-           * a failure from one article hangs under the buttons of the next.
-           */}
-          <ArticleActions
-            key={article.id}
-            articleId={article.id}
-            saved={article.savedAt !== null}
-            read={article.readAt !== null}
-          />
-          <Button asChild variant="outline" size="sm">
-            <a href={article.url} target="_blank" rel="noopener noreferrer">
-              <ExternalLink aria-hidden="true" />
-              Open original
-            </a>
-          </Button>
+          <div className="gap-xs pb-md border-rule flex flex-wrap border-b">
+            {/*
+             * KEYED ON THE ARTICLE, so switching articles remounts this and
+             * drops both the error message and any optimistic guess. Without it
+             * a failure from one article hangs under the buttons of the next.
+             */}
+            <ArticleActions
+              key={article.id}
+              articleId={article.id}
+              saved={article.savedAt !== null}
+              read={article.readAt !== null}
+            />
+            <Button asChild variant="outline" size="sm">
+              <a href={article.url} target="_blank" rel="noopener noreferrer">
+                <ExternalLink aria-hidden="true" />
+                Open original
+              </a>
+            </Button>
+          </div>
         </div>
 
-        <ArrivalsProof article={article} feedTitleOf={feedTitleOf} />
-        <RevisionNote article={article} />
-        <ExtractNote article={article} />
-
-        {article.body === "" ? null : (
-          /*
-           * `dangerouslySetInnerHTML`, and the name is the right amount of
-           * alarming — so here is the argument for it.
-           *
-           * `Article.body` is SANITISED HTML. It is cleaned in `db/map.ts`, at
-           * the data boundary, against §6.5's allowlist: the client never
-           * receives markup it then has to remember to clean, which is the
-           * failure mode this would otherwise invite. `sanitize.test.ts` is
-           * what stands behind this line.
-           *
-           * The alternative was the `BodyBlock[]` tree this replaced —
-           * `{p} | {h} | {li[]}` rendered as elements. It was safe by
-           * construction and could not carry an `img`, a link, a blockquote, a
-           * code block or a table, which is most of what an article is. One
-           * paragraph holding a whole document, escaped by React, is what a
-           * reader actually saw.
-           *
-           * STYLED FROM `globals.css` rather than with classes, because there
-           * are no elements here to put classes on.
-           */
-          <div
-            className="article-body text-ink-2 text-[length:var(--text-read)] leading-[1.7]"
-            dangerouslySetInnerHTML={{ __html: article.body }}
-          />
-        )}
-
         {/*
-         * The full text, fetched on open when the feed sent a teaser (§6.5).
+         * THE VIEW SWITCH WRAPS THE READER'S OWN CONTENT, not the header.
          *
-         * BELOW the feed's body rather than replacing it, because the feed's
-         * version is already on screen and swapping it out under the reader
-         * mid-read would move the text they are looking at. On the next load
-         * the server serves the stored extraction and this renders nothing.
+         * The feed name, headline, byline and buttons stay on screen whichever
+         * view wins: they are Cadence's facts about the article, and Mark read
+         * in particular has to remain reachable because the framed page cannot
+         * mark itself read. What swaps is everything below — the §6.2/§6.5
+         * notices and the body — because those are the Reader view.
+         *
+         * THE ADDRESS IS SIGNED HERE, on the server, which is why an article
+         * with no usable one never flickers: `src` is null in the first paint
+         * and the reader body is what gets painted. Signing is an HMAC and
+         * nothing else — no fetch, no name resolution — so it costs the same
+         * for every article whether or not the frame is ever used.
+         *
+         * NOT GUARDED HERE, deliberately. `guardUrl` resolves a hostname, and
+         * doing that on every article render would add a DNS round trip to the
+         * pane for a check `/api/page` has to repeat anyway: a signature is
+         * replayable and a name can start resolving somewhere else after it was
+         * issued, so the route's guard is the load-bearing one. A signature for
+         * an address the guard will refuse is a signature for a 403.
          */}
-        <FullText
-          /*
-           * KEYED, like `ArticleActions` above and for the same reason: this
-           * pane is reached by changing a search param, so React keeps the
-           * component mounted across articles. Unkeyed, the `started` ref
-           * stayed true and the previous article's state stayed on screen —
-           * the reader would see the LAST article's full text under the new
-           * one's headline, and the new one would never be extracted.
-           */
-          key={article.id}
-          articleId={article.id}
-          needed={needsExtraction(article.body)}
-          attempted={article.extractStatus !== "none"}
-        />
+        <OriginalView articleId={article.id} src={signPageUrl(article.url)}>
+          <ArrivalsProof article={article} feedTitleOf={feedTitleOf} />
+          <RevisionNote article={article} />
+          <ExtractNote article={article} />
 
-        <p className="pt-md border-rule text-muted border-t text-sm">
-          From{" "}
-          <a href={article.url} target="_blank" rel="noopener noreferrer" className="break-words">
-            {redlineUrl(article.url).key ?? article.url}
-          </a>
-        </p>
+          {article.body === "" ? null : (
+            /*
+             * `dangerouslySetInnerHTML`, and the name is the right amount of
+             * alarming — so here is the argument for it.
+             *
+             * `Article.body` is SANITISED HTML. It is cleaned in `db/map.ts`, at
+             * the data boundary, against §6.5's allowlist: the client never
+             * receives markup it then has to remember to clean, which is the
+             * failure mode this would otherwise invite. `sanitize.test.ts` is
+             * what stands behind this line.
+             *
+             * The alternative was the `BodyBlock[]` tree this replaced —
+             * `{p} | {h} | {li[]}` rendered as elements. It was safe by
+             * construction and could not carry an `img`, a link, a blockquote, a
+             * code block or a table, which is most of what an article is. One
+             * paragraph holding a whole document, escaped by React, is what a
+             * reader actually saw.
+             *
+             * STYLED FROM `globals.css` rather than with classes, because there
+             * are no elements here to put classes on.
+             */
+            <div
+              className="article-body text-ink-2 text-[length:var(--text-read)] leading-[1.7]"
+              dangerouslySetInnerHTML={{ __html: article.body }}
+            />
+          )}
+
+          {/*
+           * The full text, fetched on open when the feed sent a teaser (§6.5).
+           *
+           * BELOW the feed's body rather than replacing it, because the feed's
+           * version is already on screen and swapping it out under the reader
+           * mid-read would move the text they are looking at. On the next load
+           * the server serves the stored extraction and this renders nothing.
+           */}
+          <FullText
+            /*
+             * KEYED, like `ArticleActions` above and for the same reason: this
+             * pane is reached by changing a search param, so React keeps the
+             * component mounted across articles. Unkeyed, the `started` ref
+             * stayed true and the previous article's state stayed on screen —
+             * the reader would see the LAST article's full text under the new
+             * one's headline, and the new one would never be extracted.
+             */
+            key={article.id}
+            articleId={article.id}
+            needed={needsExtraction(article.body)}
+            attempted={article.extractStatus !== "none"}
+          />
+
+          {/*
+           * INSIDE THE VIEW SWITCH, so it is absent in "Original".
+           *
+           * It names where the text came from, which is worth saying when you
+           * are reading Cadence's extracted copy and tautological when you are
+           * looking at the publisher's own page — "Open original" is already in
+           * the header. It was also the last thing under the frame, so moving
+           * it in hands that height back and the frame fills the pane.
+           */}
+          <p className="pt-md border-rule text-muted max-w-[44rem] border-t text-sm">
+            From{" "}
+            <a href={article.url} target="_blank" rel="noopener noreferrer" className="break-words">
+              {redlineUrl(article.url).key ?? article.url}
+            </a>
+          </p>
+        </OriginalView>
       </div>
     </article>
   );

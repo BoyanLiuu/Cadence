@@ -47,7 +47,7 @@ export function AppBar({
             {[
               { href: READER_PATH, label: "Reader", key: "reader" },
               { href: "/saved", label: "Saved", key: "saved" },
-              { href: "/settings/feeds", label: "Feeds", key: "feeds" },
+              { href: "/feeds", label: "Feeds", key: "feeds" },
             ].map((item) => (
               <li key={item.href}>
                 <Link

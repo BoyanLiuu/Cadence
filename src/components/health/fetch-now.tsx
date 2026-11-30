@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { fetchNow } from "@/app/settings/feeds/fetch-now.action";
+import { fetchNow } from "@/app/feeds/fetch-now.action";
 import { Button } from "@/components/ui/button";
 import type { FetchNowResult } from "@/lib/types";
 

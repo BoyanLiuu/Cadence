@@ -45,7 +45,7 @@ export async function fetchNow(feedId: number): Promise<FetchNowState> {
    * telling a reader nothing happened when a publisher was just fetched is a
    * lie that makes them press again.
    */
-  revalidateQuietly("/settings/feeds");
+  revalidateQuietly("/feeds");
   /* The sidebar's unread counts move when a fetch brings in articles. */
   if (result.kind === "changed" && result.itemsNew > 0) revalidateQuietly("/", "layout");
 

@@ -3,22 +3,18 @@ import { Suspense } from "react";
 
 import { ArticleList, pageFromParam } from "@/components/article-list";
 import { ArticleListSkeleton } from "@/components/article-list/skeleton";
-import { AppBar } from "@/components/app-bar";
 import { ReaderPane } from "@/components/reader-pane";
 import { PaneSwap } from "@/components/reader-pane/pane-swap";
 import { ReaderPaneSkeleton } from "@/components/reader-pane/skeleton";
-import { SidebarSkeleton } from "@/components/sidebar/skeleton";
 
 import { chooseListState } from "./choose-list-state";
 import { normaliseParams, type RawReaderParams } from "./normalise-params";
-import { Sidebar } from "@/components/sidebar";
 import {
   countUnread,
   getArticle,
   listArticles,
   listFeedLabels,
   listFolders,
-  listSubscriptions,
 } from "@/lib/server/article-service";
 import { requireViewer } from "@/lib/server/viewer";
 import { displayFeedId } from "@/lib/article-feed";
@@ -52,10 +48,14 @@ export async function ReaderView({
   searchParams: ReaderSearchParams;
   feedId?: number;
 }) {
-  // Resolved once per request and passed down, never read again further in (§3).
+  /*
+   * Resolved once per request and passed down, never read again further in
+   * (§3). `(panes)/layout.tsx` calls this too, and that costs nothing —
+   * `getViewer` is wrapped in `cache()`, so both calls in one request are one
+   * lookup. The gate above does not make the gate here redundant: this file is
+   * what reads the reader's own rows.
+   */
   const viewer = await requireViewer();
-  // `requireViewer()` redirected an anon away, so this is always a reader.
-  const account = viewer.user;
 
   // Normalised once, in a pure function that tests can reach. See
   // `normalise-params.ts` for the two bugs that justify it being separate.
@@ -128,116 +128,103 @@ export async function ReaderView({
    * was ~900 ms of the PREVIOUS article under their click, then a swap.
    *
    * Holding the promise instead lets this function return immediately. The
-   * three panes below each `await` it inside their OWN `<Suspense>`, so each
-   * one decides for itself whether to show a placeholder or hold still:
+   * two panes below each `await` it inside their OWN `<Suspense>`, so each one
+   * decides for itself whether to show a placeholder or hold still:
    *
-   *   the sidebar     unkeyed — holds its old content, never flickers
    *   the list        keyed on the scope — skeleton when the scope changes
    *   the reading pane keyed on the article — skeleton on every open
    *
-   * ONE PROMISE, AWAITED THREE TIMES. A promise can be awaited by any number
-   * of consumers and runs once, so this is still one set of queries per
-   * request — which is why it is passed down rather than each pane calling
-   * `readerShell` itself. `cache()` would also dedupe, but only on argument
-   * identity, and these arguments are rebuilt on every render.
+   * THE SIDEBAR IS NOT IN THIS LIST ANY MORE. It lives in `(panes)/layout.tsx`
+   * with its own read, because a layout survives a navigation and a page does
+   * not — see that file for the measurement that forced the move.
+   *
+   * ONE PROMISE, AWAITED TWICE. A promise can be awaited by any number of
+   * consumers and runs once, so this is still one set of queries per request —
+   * which is why it is passed down rather than each pane calling `readerShell`
+   * itself. `cache()` would also dedupe, but only on argument identity, and
+   * these arguments are rebuilt on every render.
    */
   const shell = readerShell(viewer, { feedId, folderId });
 
   return (
+    /*
+     * A FRAGMENT OF TWO GRID CELLS, not a screen. The app bar, the grid and
+     * the sidebar are in `(panes)/layout.tsx`; these two `<Suspense>`
+     * boundaries are placed directly into that grid as its second and third
+     * columns, which is why there is no wrapper element here — one would
+     * become a single grid cell holding both panes.
+     */
     <>
-      <AppBar accountName={account.name} initials={account.initials} current="reader" />
-      <div className="grid min-h-[calc(100dvh-var(--bar-height))] items-start md:grid-cols-[var(--side-w)_minmax(0,1fr)] lg:grid-cols-[var(--side-w)_var(--list-w)_minmax(0,1fr)]">
-        {/*
-         * UNKEYED, DELIBERATELY — the opposite of the two boundaries below.
-         *
-         * With no key there is nothing to re-suspend on, so React keeps the
-         * resolved sidebar on screen while the new one loads and the reader
-         * never sees it blink. That is the point: the sidebar is identical on
-         * every screen in the reader, and the list skeleton's own note says
-         * the sidebar staying still is what makes the rest read as a pane
-         * loading rather than the page jumping. `SidebarSkeleton` is therefore
-         * only ever seen on a first paint.
-         */}
-        <Suspense fallback={<SidebarSkeleton />}>
-          <SidebarPane
-            shell={shell}
-            viewer={viewer}
-            params={params}
-            unreadOnly={unreadOnly}
-            feedId={feedId}
-          />
-        </Suspense>
-        {/*
-         * KEYED ON THE SCOPE — and the key does LESS than this comment used to
-         * claim, which is worth correcting in place rather than quietly.
-         *
-         * It said: "a folder navigates by search param, `loading.tsx` never
-         * fires, so changing the key throws the old subtree away and the
-         * fallback shows immediately". The first half is true. The last clause
-         * is not, and it was never measured. Recorded here from a browser,
-         * with a `MutationObserver` watching every change:
-         *
-         *   /reader -> /feed/1   a ROUTE change    skeleton at 86-133 ms  ✓
-         *   ?folder=2            a SEARCH PARAM    no skeleton, 926 ms
-         *
-         * React will not replace content that is already on screen with a
-         * fallback during a transition, and Next wraps a search-param
-         * navigation in one. A new key remounts the boundary but buys no
-         * exception: React waits for the content instead.
-         *
-         * SO WHAT THIS BOUNDARY IS ACTUALLY FOR is the first paint and route
-         * changes — `/reader` <-> `/feed/1`, which is how a feed is opened from
-         * the sidebar — and there it is worth having and now fires in ~100 ms
-         * rather than ~1080 ms, because nothing upstream blocks it any more.
-         *
-         * A FOLDER CLICK STILL HAS NO PLACEHOLDER. The reading pane solved the
-         * same problem with client-owned state in `pane-swap.tsx`; the list has
-         * not been given the equivalent. Named rather than left as a surprise.
-         *
-         * The cursor and the query are in the key as well as the scope: paging
-         * and searching are the same wait for the same reason.
-         */}
-        <Suspense
-          key={`${JSON.stringify(scope)}|${pageNumber}|${query}`}
-          fallback={<ArticleListSkeleton />}
-        >
-          <ListPane
-            shell={shell}
-            viewer={viewer}
-            scope={scope}
-            pageNumber={pageNumber}
-            query={query}
-            unreadOnly={unreadOnly}
-            /*
-             * THE ID FROM THE URL, not from the loaded article — which it was,
-             * and could no longer be once the article moved behind its own
-             * boundary. The two agree whenever the article exists; when it
-             * does not, this is an id matching no row, so the list highlights
-             * nothing and `ScrollOpenIntoView` finds nothing to scroll to.
-             * That is what it did before as well, by a longer route.
-             */
-            openArticleId={openId}
-            params={params}
-          />
-        </Suspense>
-        {/*
-         * KEYED ON THE OPEN ARTICLE, which is the fix for "I clicked and it
-         * showed me the last one for a second".
-         *
-         * Same mechanism as the list: `?article=123` is a search-param
-         * navigation, so the route segment is not remounted, `loading.tsx`
-         * never fires, and an unkeyed boundary would keep the previous
-         * article's text on screen for the whole round trip. A new key throws
-         * that subtree away, so the skeleton is on screen in the same frame as
-         * the click and the article streams in behind it.
-         *
-         * `"none"` for nothing open, so closing an article also re-suspends
-         * rather than holding the piece that was just closed.
-         */}
-        <Suspense key={openId ?? "none"} fallback={<ReaderPaneSkeleton />}>
-          <ReadingPane shell={shell} viewer={viewer} openId={openId} />
-        </Suspense>
-      </div>
+      {/*
+       * KEYED ON THE SCOPE — and the key does LESS than this comment used to
+       * claim, which is worth correcting in place rather than quietly.
+       *
+       * It said: "a folder navigates by search param, `loading.tsx` never
+       * fires, so changing the key throws the old subtree away and the
+       * fallback shows immediately". The first half is true. The last clause
+       * is not, and it was never measured. Recorded here from a browser,
+       * with a `MutationObserver` watching every change:
+       *
+       *   /reader -> /feed/1   a ROUTE change    skeleton at 86-133 ms  ✓
+       *   ?folder=2            a SEARCH PARAM    no skeleton, 926 ms
+       *
+       * React will not replace content that is already on screen with a
+       * fallback during a transition, and Next wraps a search-param
+       * navigation in one. A new key remounts the boundary but buys no
+       * exception: React waits for the content instead.
+       *
+       * SO WHAT THIS BOUNDARY IS ACTUALLY FOR is the first paint and route
+       * changes — `/reader` <-> `/feed/1`, which is how a feed is opened from
+       * the sidebar — and there it is worth having and now fires in ~100 ms
+       * rather than ~1080 ms, because nothing upstream blocks it any more.
+       *
+       * A FOLDER CLICK STILL HAS NO PLACEHOLDER. The reading pane solved the
+       * same problem with client-owned state in `pane-swap.tsx`; the list has
+       * not been given the equivalent. Named rather than left as a surprise.
+       *
+       * The cursor and the query are in the key as well as the scope: paging
+       * and searching are the same wait for the same reason.
+       */}
+      <Suspense
+        key={`${JSON.stringify(scope)}|${pageNumber}|${query}`}
+        fallback={<ArticleListSkeleton />}
+      >
+        <ListPane
+          shell={shell}
+          viewer={viewer}
+          scope={scope}
+          pageNumber={pageNumber}
+          query={query}
+          unreadOnly={unreadOnly}
+          /*
+           * THE ID FROM THE URL, not from the loaded article — which it was,
+           * and could no longer be once the article moved behind its own
+           * boundary. The two agree whenever the article exists; when it
+           * does not, this is an id matching no row, so the list highlights
+           * nothing and `ScrollOpenIntoView` finds nothing to scroll to.
+           * That is what it did before as well, by a longer route.
+           */
+          openArticleId={openId}
+          params={params}
+        />
+      </Suspense>
+      {/*
+       * KEYED ON THE OPEN ARTICLE, which is the fix for "I clicked and it
+       * showed me the last one for a second".
+       *
+       * Same mechanism as the list: `?article=123` is a search-param
+       * navigation, so the route segment is not remounted, `loading.tsx`
+       * never fires, and an unkeyed boundary would keep the previous
+       * article's text on screen for the whole round trip. A new key throws
+       * that subtree away, so the skeleton is on screen in the same frame as
+       * the click and the article streams in behind it.
+       *
+       * `"none"` for nothing open, so closing an article also re-suspends
+       * rather than holding the piece that was just closed.
+       */}
+      <Suspense key={openId ?? "none"} fallback={<ReaderPaneSkeleton />}>
+        <ReadingPane shell={shell} viewer={viewer} openId={openId} />
+      </Suspense>
     </>
   );
 }
@@ -328,45 +315,6 @@ async function readerShell(
 }
 
 type Shell = Promise<Awaited<ReturnType<typeof readerShell>>>;
-
-/**
- * The sidebar, and the only thing that reads the expensive aggregates.
- *
- * `listSubscriptions` IS CALLED HERE rather than in `readerShell`, which is
- * what keeps its ~1800 ms off the list pane. The counts and today's counters
- * are what this component draws; nothing else on the screen reads them, so
- * nothing else waits for them. Its own `<Suspense>` is unkeyed, so on a
- * navigation the resolved sidebar stays on screen while the new one loads and
- * the reader never sees it blink.
- *
- * The folder list still comes from the shell, because the shell needed it for
- * the 404 check anyway and one promise means one query.
- */
-async function SidebarPane({
-  shell,
-  viewer,
-  params,
-  unreadOnly,
-  feedId,
-}: {
-  shell: Shell;
-  viewer: Viewer;
-  params: ReaderParams;
-  unreadOnly: boolean;
-  feedId?: number;
-}) {
-  const [{ folders, folder }, subs] = await Promise.all([shell, listSubscriptions(viewer)]);
-  return (
-    <Sidebar
-      folders={folders}
-      subs={subs}
-      currentFeedId={feedId}
-      currentFolderId={folder?.id}
-      scope={unreadOnly ? "unread" : "all"}
-      params={params}
-    />
-  );
-}
 
 /*
  * The list pane, fetching its own rows so the boundary above has something to

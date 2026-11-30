@@ -36,7 +36,7 @@ export function ReaderPaneSkeleton() {
       aria-busy="true"
       aria-live="polite"
       aria-label="Opening the article"
-      className="px-2xl pt-xl pb-3xl sticky top-[var(--bar-height)] hidden h-[calc(100dvh-var(--bar-height))] min-w-0 overflow-y-auto lg:block"
+      className="px-2xl pt-xl pb-3xl hidden h-full min-w-0 overflow-y-auto lg:block"
     >
       <div className="gap-md grid max-w-[44rem]" aria-hidden="true">
         {/* The feed's name. */}

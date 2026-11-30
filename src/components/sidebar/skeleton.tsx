@@ -25,7 +25,7 @@ export function SidebarSkeleton() {
       aria-busy="true"
       aria-live="polite"
       aria-label="Loading feeds"
-      className="px-sm pt-md border-rule bg-paper-2 sticky top-[var(--bar-height)] hidden h-[calc(100dvh-var(--bar-height))] overflow-y-auto border-r md:block"
+      className="px-sm pt-md border-rule bg-paper-2 hidden h-full overflow-y-auto border-r md:block"
     >
       <div className="gap-md grid" aria-hidden="true">
         {/* "All unread" and its total. */}

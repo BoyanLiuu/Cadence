@@ -116,7 +116,7 @@ test("the session-ended page offers a way out, as a form and not a link", async 
  * gate is per-page: `/design` was missed in the first pass and answered 500 for
  * an anonymous visitor while its four neighbours redirected.
  */
-for (const path of ["/reader", "/saved", "/settings/feeds", "/add", "/design"]) {
+for (const path of ["/reader", "/saved", "/feeds", "/add", "/design"]) {
   test(`${path} sends a signed-out visitor to sign in`, async ({ page }) => {
     const response = await page.goto(path);
 

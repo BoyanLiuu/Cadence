@@ -65,7 +65,7 @@ export function ReaderPaneOpening({ article }: { article: OpeningArticle }) {
        * heading announced again a second later when the server's copy lands.
        */
       aria-busy="true"
-      className="px-2xl pt-xl pb-3xl sticky top-[var(--bar-height)] hidden h-[calc(100dvh-var(--bar-height))] min-w-0 overflow-y-auto lg:block"
+      className="px-2xl pt-xl pb-3xl hidden h-full min-w-0 overflow-y-auto lg:block"
     >
       {/* The real pane's container, token for token, so nothing moves. */}
       <div className="gap-md grid max-w-[44rem]">

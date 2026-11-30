@@ -22,7 +22,7 @@ import Link from "next/link";
  * This page led with a DRAWING of deduplication — 432px of diagram before the
  * h1 said what Cadence is — and never showed the reader at all. A feed reader
  * whose home page contained no feed reader. These are the real screens:
- * `/reader` with an article open, and `/settings/feeds`.
+ * `/reader` with an article open, and `/feeds`.
  *
  * THE DRAWING IS GONE RATHER THAN DEMOTED, because the product does its job
  * better. The reading pane's "Also in 2 feeds: one row, 3 arrivals" panel

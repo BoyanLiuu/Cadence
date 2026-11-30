@@ -9,7 +9,7 @@ import { strictId } from "@/lib/view-params";
 import type { FetchLogEntry } from "@/lib/types";
 
 /*
- * `GET /settings/feeds/:id` — one feed's checks (`ux-45` to `ux-50`).
+ * `GET /feeds/:id` — one feed's checks (`ux-45` to `ux-50`).
  *
  * The drill-down from the health table. Where the table says a feed collapsed
  * 92% of its items by address, this says which checks did it — which is what
@@ -73,7 +73,7 @@ export default async function FeedChecksPage({ params }: { params: Promise<{ id:
 
       <main className="px-lg py-xl gap-lg mx-auto grid max-w-[1180px]">
         <nav aria-label="Breadcrumb" className="text-sm">
-          <Link href="/settings/feeds" className="text-ink-2 hover:text-ink">
+          <Link href="/feeds" className="text-ink-2 hover:text-ink">
             Feeds
           </Link>
         </nav>

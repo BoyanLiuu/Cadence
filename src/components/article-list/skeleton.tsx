@@ -36,7 +36,7 @@ export function ArticleListSkeleton() {
       aria-busy="true"
       aria-live="polite"
       aria-label="Loading articles"
-      className="border-rule min-h-[calc(100dvh-var(--bar-height))] border-r"
+      className="border-rule h-full overflow-y-auto border-r"
     >
       <div className="px-lg py-md border-rule gap-sm grid border-b" aria-hidden="true">
         <div className="bg-paper-3 h-8 w-40 animate-pulse rounded-[2px]" />
