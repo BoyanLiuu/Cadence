@@ -1,6 +1,9 @@
 {
   "name": "cadence",
   "version": "0.1.0",
+  "engines": {
+    "node": "24.x"
+  },
   "private": true,
   "scripts": {
     "dev": "next dev -H localhost -p 3020",
@@ -34,7 +37,7 @@
     "cn": "^0.5.2",
     "dompurify": "^3.5.0",
     "feedsmith": "^3.1.0",
-    "jsdom": "^31.0.1",
+    "jsdom": "26.1.0",
     "lucide-react": "^1.72.0",
     "motion": "^12.23.12",
     "next": "16.4.6",
