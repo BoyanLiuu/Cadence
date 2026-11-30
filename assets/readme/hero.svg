@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 392" width="1200" height="392" role="img" aria-labelledby="t d">
+  <title id="t">Cadence — a personal RSS reader that collapses one story arriving through many feeds into a single unread row</title>
+  <desc id="d">Left: the name Cadence under the label PERSONAL RSS READER, with the line "One story. Three feeds. One unread row." Right: three feeds — Harbour Wire, The Lowland Courier and Northgate Daily — each delivering the same article at a slightly different address, with the tracking parameters and fragments struck through, resolving to one address key and one unread row.</desc>
+
+  <style>
+    .serif { font-family: ui-serif, Georgia, "Times New Roman", serif; }
+    .sans  { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; }
+    .mono  { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+
+  <rect width="1200" height="392" fill="#f1f7f8"/>
+  <rect x="0.5" y="0.5" width="1199" height="391" fill="none" stroke="#c4cccf"/>
+
+  <!-- Masthead rule, as on the app's own screens. -->
+  <rect x="64" y="56" width="1072" height="2" fill="#030e1a"/>
+
+  <!-- ===================== left: identity ===================== -->
+  <text class="mono" x="64" y="104" font-size="20" letter-spacing="2.2" fill="#2f3943">PERSONAL RSS READER</text>
+
+  <text class="serif" x="62" y="208" font-size="104" fill="#030e1a">Cadence</text>
+
+  <text class="sans" x="64" y="258" font-size="27" fill="#030e1a">One story. Three feeds.</text>
+  <text class="sans" x="64" y="294" font-size="27" fill="#030e1a">
+    <tspan font-weight="600">One</tspan> unread row.
+  </text>
+
+  <rect x="64" y="322" width="120" height="1" fill="#c4cccf"/>
+  <text class="mono" x="64" y="352" font-size="19" fill="#2f3943">Next.js · Postgres · self-hosted</text>
+
+  <!-- ===================== right: the dedup ladder ===================== -->
+  <g>
+    <text class="mono" x="608" y="104" font-size="19" letter-spacing="1.4" fill="#2f3943">THREE FEEDS, ONE ARTICLE</text>
+
+    <!-- arrival 1 -->
+    <rect x="608" y="124" width="3" height="40" fill="#e97219"/>
+    <text class="sans" x="626" y="142" font-size="21" font-weight="600" fill="#030e1a">Harbour Wire</text>
+    <text class="mono" x="626" y="162" font-size="19" fill="#2f3943">/11/12/tidal-barrier-vote</text>
+
+    <!-- arrival 2 — tracking parameters struck through, as the app shows them -->
+    <rect x="608" y="176" width="3" height="40" fill="#e97219"/>
+    <text class="sans" x="626" y="194" font-size="21" font-weight="600" fill="#030e1a">The Lowland Courier</text>
+    <text class="mono" x="626" y="214" font-size="19" fill="#2f3943">/11/12/tidal-barrier-vote<tspan fill="#e97219" text-decoration="line-through">?utm_source=lowland</tspan></text>
+
+    <!-- arrival 3 -->
+    <rect x="608" y="228" width="3" height="40" fill="#e97219"/>
+    <text class="sans" x="626" y="246" font-size="21" font-weight="600" fill="#030e1a">Northgate Daily</text>
+    <text class="mono" x="626" y="266" font-size="19" fill="#2f3943">/11/12/tidal-barrier-vote<tspan fill="#e97219" text-decoration="line-through">#top</tspan></text>
+
+    <!-- resolution -->
+    <rect x="608" y="292" width="528" height="1" fill="#c4cccf"/>
+    <text class="mono" x="608" y="322" font-size="19" letter-spacing="1.4" fill="#2f3943">ONE ADDRESS KEY</text>
+    <text class="sans" x="608" y="356" font-size="23" font-weight="600" fill="#030e1a">1 row · 1 unread · verifiable in the pane</text>
+  </g>
+</svg>

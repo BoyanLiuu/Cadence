@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-labelledby="pt pd">
+  <title id="pt">How one poll becomes one unread row</title>
+  <desc id="pd">A daily scheduled sweep claims feeds that are due, fetches each conditionally so an unchanged feed costs nothing, parses it, then resolves every item down a three-rung ladder — the publisher's own id, then the canonical address, then a hash of the title and opening text. Matching items collapse into one article row while every arrival is recorded, so a feed-scoped list still shows the story.</desc>
+
+  <style>
+    .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+
+  <rect width="1200" height="300" fill="#f1f7f8"/>
+  <rect x="0.5" y="0.5" width="1199" height="299" fill="none" stroke="#c4cccf"/>
+
+  <text class="mono" x="40" y="46" font-size="19" letter-spacing="1.4" fill="#2f3943">ONE POLL</text>
+
+  <!-- Four stages. Boxes sized so no label is ever cramped. -->
+  <g>
+    <rect x="40" y="70" width="248" height="86" rx="2" fill="#f9fcfd" stroke="#c4cccf"/>
+    <text class="sans" x="60" y="104" font-size="23" font-weight="600" fill="#030e1a">Claim what is due</text>
+    <text class="sans" x="60" y="134" font-size="20" fill="#2f3943">a lease, not a lock</text>
+
+    <rect x="312" y="70" width="248" height="86" rx="2" fill="#f9fcfd" stroke="#c4cccf"/>
+    <text class="sans" x="332" y="104" font-size="23" font-weight="600" fill="#030e1a">Fetch conditionally</text>
+    <text class="sans" x="332" y="134" font-size="20" fill="#2f3943">304 writes nothing</text>
+
+    <rect x="584" y="70" width="248" height="86" rx="2" fill="#f9fcfd" stroke="#c4cccf"/>
+    <text class="sans" x="604" y="104" font-size="23" font-weight="600" fill="#030e1a">Parse</text>
+    <text class="sans" x="604" y="134" font-size="20" fill="#2f3943">RSS · Atom · JSON Feed</text>
+
+    <rect x="856" y="70" width="304" height="86" rx="2" fill="#f9fcfd" stroke="#030e1a" stroke-width="2"/>
+    <text class="sans" x="876" y="104" font-size="23" font-weight="600" fill="#030e1a">Resolve, then store</text>
+    <text class="sans" x="876" y="134" font-size="20" fill="#2f3943">the three-rung ladder</text>
+  </g>
+
+  <!-- connectors -->
+  <g fill="#2f3943">
+    <path d="M292 113 h14 M300 108 l8 5 -8 5 z"/>
+    <path d="M564 113 h14 M572 108 l8 5 -8 5 z"/>
+    <path d="M836 113 h14 M844 108 l8 5 -8 5 z"/>
+  </g>
+
+  <!-- The ladder, spelled out because it is the part that matters. -->
+  <rect x="40" y="190" width="1120" height="1" fill="#c4cccf"/>
+  <text class="mono" x="40" y="222" font-size="19" letter-spacing="1.4" fill="#2f3943">THE LADDER, IN ORDER</text>
+
+  <g>
+    <text class="mono" x="40" y="262" font-size="21" font-weight="600" fill="#e97219">1</text>
+    <text class="sans" x="66" y="262" font-size="21" fill="#030e1a">the publisher's own id</text>
+
+    <text class="mono" x="330" y="262" font-size="21" font-weight="600" fill="#e97219">2</text>
+    <text class="sans" x="356" y="262" font-size="21" fill="#030e1a">the canonical address</text>
+    <text class="sans" x="356" y="286" font-size="19" fill="#2f3943">global — this is the rung that collapses feeds</text>
+
+    <text class="mono" x="820" y="262" font-size="21" font-weight="600" fill="#e97219">3</text>
+    <text class="sans" x="846" y="262" font-size="21" fill="#030e1a">title + opening text</text>
+    <text class="sans" x="846" y="286" font-size="19" fill="#2f3943">for feeds that rewrite both</text>
+  </g>
+</svg>
